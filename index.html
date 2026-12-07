@@ -1,0 +1,3954 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>Shoal Harbor · 浅滩渔港</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #17546E;
+      font-family: ui-rounded, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    #mute-btn {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      width: 36px;
+      height: 36px;
+      border-radius: 18px;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      background: rgba(30, 42, 50, 0.72);
+      color: #fff;
+      font-size: 16px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 5;
+    }
+    #reset-btn {
+      position: fixed;
+      top: 14px;
+      left: 58px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 18px;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      background: rgba(30, 42, 50, 0.72);
+      color: #fff;
+      font: 700 13px/1 ui-rounded, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      z-index: 5;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    #reset-btn.armed {
+      background: rgba(169, 71, 44, 0.9);
+      border-color: #F6BE4F;
+    }
+    #observer-drawer[hidden] { display: none; }
+    #observer-drawer {
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 31, 41, 0.82);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 20;
+      color: #F3F7F9;
+    }
+    .obs-card {
+      width: min(540px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #1E2E3A;
+      border: 1.5px solid rgba(144, 180, 206, 0.38);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+    }
+    .obs-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .obs-header h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .obs-sub {
+      font-size: 12px;
+      color: #B4CBD9;
+      margin: 0 0 8px;
+      line-height: 1.45;
+    }
+    .obs-gates {
+      font-size: 13px;
+      font-weight: 600;
+      background: rgba(53, 155, 176, 0.18);
+      border: 1px solid rgba(110, 208, 223, 0.35);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    th, td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    th { color: #9BB7C9; font-weight: 600; font-size: 12px; }
+    .hint-btn {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: transparent;
+      color: #D5E4EC;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .hint-btn.hinted {
+      background: #D6731E;
+      border-color: #F6BE4F;
+      color: #fff;
+      font-weight: 600;
+    }
+    #receipt-json {
+      width: 100%;
+      height: 112px;
+      background: #132029;
+      color: #B6ECC7;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 8px;
+      font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+      resize: vertical;
+      margin-bottom: 10px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .obs-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .obs-actions button, #observer-close {
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: #2C4353;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #copy-receipt { background: #2B9B58; border-color: #6BD091; }
+    #reset-cold-start { background: #A9472C; border-color: #EE8A6E; }
+    #copy-status { font-size: 12px; color: #F6BE4F; margin-left: auto; }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <button id="mute-btn" type="button" aria-label="Mute toggle" aria-pressed="false">🔊</button>
+  <button id="reset-btn" type="button" aria-label="Reset progress">↺ Reset</button>
+
+  <div id="observer-drawer" hidden>
+    <div class="obs-card">
+      <div class="obs-header">
+        <h2>冷启动试玩回执（默认隐藏）</h2>
+        <button id="observer-close" type="button">继续试玩</button>
+      </div>
+      <p id="obs-meta" class="obs-sub"></p>
+      <div id="obs-gates" class="obs-gates"></div>
+      <table>
+        <thead>
+          <tr><th>节点</th><th>可操控起秒数</th><th>试玩提示标记</th></tr>
+        </thead>
+        <tbody id="obs-milestones"></tbody>
+      </table>
+      <textarea id="receipt-json" readonly></textarea>
+      <div class="obs-actions">
+        <button id="copy-receipt" type="button">复制本局 JSON 回执</button>
+        <button id="reset-cold-start" type="button">归档并重置下一位冷启动</button>
+        <span id="copy-status"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+'use strict';
+
+(() => {
+
+  // --- config.mjs ---
+
+// Tunable parameters aligned with first-island.md (2026-12-07 settled ledger).
+const BUILD_ID = "shoal-greybox-0.3.2";
+const STORAGE_KEY = "shoal_harbor.greybox.save.v1";
+const RECEIPTS_KEY = "shoal_harbor.greybox.receipts.v1";
+const CONFIG = Object.freeze({
+  // Player movement & carrying
+  playerSpeed: 148,          // ~2.0s one-way between West Shoal (-145) and East Stall (+140)
+  playerRadius: 16,
+  initialCapacity: 4,
+  upgradedCapacity: 8,
+  spawn: { x: -4, y: 42 },
+
+  // Economy values
+  rawFishPrice: 2,           // 1 raw fish -> 2 cash (1 thin bill)
+  cookedSkewerPrice: 4,      // 1 grilled fish (from 1 raw fish = 2) -> 4 cash (2x thick bill stack)
+  basketUpgradeCost: 8,      // Trip 1 (4 * 2 = 8) upgrades immediately
+  grillUnlockCost: 32,       // Trips 2 & 3 (16 + 16 = 32) unlock grill
+  fishermanHireCost: 96,     // ~3 full-grilled trips of 32
+  dockRepairCost: 160,       // 5 full-grilled trips of 32; reaches first boat around 5.5-8 min
+  fishermanCoinStep: 4,      // 32 cash feeds in ~0.48s
+  dockCoinStep: 8,           // 160 cash feeds in ~1.2s
+
+  // Shoal & fish schools ("沿弧形鱼群切过去，每秒入筐 3–4 尾；同一小群补回需 5 秒")
+  shoalWaterMaxX: -72,       // Crossing x < -72 counts as entering the West Shoal water
+  shorelineFoamWestX: -86,   // Westernmost foam boundary stays strictly east of all swimming fish
+  catchRadius: 32,
+  catchCooldown: 0.14,       // Snappy ~7 fish/sec max sweep along an arc
+  rimBounceCooldown: 0.42,   // Visible rim bounce when basket is full
+  fishRespawnSeconds: 5.0,   // Depleted slot takes 5s to swim back in
+
+  // Stall & cash mat ("靠摊卸鱼，摊前客人取鱼，货款落在摊边伸手可及的位置")
+  stallUnloadZone: { x: 140, y: 46, r: 38 },
+  stallCounter: { x: 186, y: 46 },
+  stallRawTray: { x: 178, y: 66 },
+  stallCookedTray: { x: 178, y: 20 },
+  cashMat: { x: 146, y: 86, pickupRadius: 46 },
+  unloadInterval: 0.06,
+  buyerServeDelay: 0.14,
+  cashSettleSeconds: 0.14,   // Bills land on sand spot and become collectible at 0.14s
+
+  // Off-path payment pads (avoid shoal->stall & grill->stall runs)
+  basketPad: { x: 142, y: -64, halfW: 38, halfH: 28 },
+  grillPad: { x: -28, y: -74, halfW: 38, halfH: 24 },
+  padTouchMargin: 12,        // Trigger as soon as player body edge enters the ground pad
+  coinFeedInterval: 0.06,    // Crisp rapid coin ticks when standing on a payment pad
+  coinFeedStep: 2,           // 2 cash per tick -> 8 cash in ~0.24s, 16 cash in ~0.48s
+
+  // Grill west hardware cluster (-64..-28, expanding upward to 2 independent lanes) & east pickup fork (+34)
+  grillCenter: { x: -28, y: -122 },
+  grillLane2Center: { x: -28, y: -158 },
+  grillRawRack: { x: -64, y: -122 },
+  grillCookedPlatter: { x: -28, y: -202 },
+  grillExpandZone: { x: 8, y: -158, r: 22 },      // Road-facing east flank of Lane 2 frame (4u clear of x=+34 road)
+  grillExpandHoldSeconds: 0.45,                   // Circular build ring sweep before timber installs onto frame
+  grillFeedZone: { x: -44, y: -68, r: 30 },     // South-west stencil mat right above crate pickup
+  grillFeedExitRadius: 35,                        // 5u exit hysteresis prevents boundary-jitter resets
+  grillPickupZone: { x: 34, y: -142, r: 30 },     // East decision fork aligned on x=+34 north axis with pier & boat
+  grillBatchSize: 1,
+  grillFirstFeedDelay: 0.10,     // Brief contact beat, then immediate fish #1
+  grillSecondFeedInterval: 0.65, // Walk-away grace window after fish #1 so players can leave with 7 raw
+  grillRepeatFeedInterval: 0.16, // Rapid stream (#2..#8) while standing in zone
+  grillMinFeedCooldown: 0.16,    // Minimum cooldown across rapid exit/re-entry
+  grillMaxRawQueue: 8,           // Holds up to 8 raw fish
+  grillMaxCookedTray: 8,         // Holds all 8 grilled fish from a full basket without stalling
+  grillRoastSeconds: 0.75,       // 1 raw fish roasts for 0.75s -> 1 grilled fish (6.0s for full 8)
+  grillPickupInterval: 0.09,
+
+  // West-bank shore crate (en-route to grill feed) & off-path northeast stall upgrade alcove hire pad
+  fishermanPad: { x: 146, y: -82, halfW: 36, halfH: 22 },
+  shoreCrate: { x: -58, y: -10 },
+  shoreCratePickupZone: { x: -20, y: -10, r: 28 },
+  fishermanWadeSpot: { x: -108, y: 76 }, // Southwest shallow turquoise bay (clear of player fish slots)
+  fishermanDropSpot: { x: -74, y: -6 },
+  fishermanCatchSeconds: 3.0,
+  shoreCrateCapacity: 8,
+  shoreCratePickupInterval: 0.09,
+
+  // Straight North-South pier & Timber Supply Boat aligned on x=+34 with Grill Pickup Y-junction
+  emptyBerth: { x: 34, y: -395 },
+  dockPad: { x: 34, y: -218, halfW: 40, halfH: 22 }, // North dry-sand pier mouth (first timber bundle included)
+  pierStartY: -236,
+  pierHeadStartY: -348,
+  pierMinY: -396,
+  pierMouthMinX: 4,
+  pierMouthMaxX: 64,
+  pierBridgeHalfWidth: 20,
+  timberPickupZone: { x: 34, y: -366, r: 34 },
+  boatArriveDuration: 1.6,
+  grillExpandCelebrationSeconds: 5.0,
+
+  // 0.3.2 soft HUD & adaptive hint thresholds
+  basketBadgeShowSeconds: 1.2,
+  dockEdgeHintMinCash: 64,
+  softHintTimberDelay: 3.5,
+  softHintUpgradeDelay: 4.0,
+
+  // World bounds (sandy island, shallow wading shoal & repaired north pier)
+  worldBounds: { minX: -260, maxX: 250, minY: -400, maxY: 225 },
+});
+
+// Three distinct curved fish arcs in the West Shoal.
+// School A curves across the front-west of spawn; Schools B & C sit NW and SW so an 8-fish
+// basket sweeps two clusters while standing still in one spot only depletes 1-2 local slots.
+const SCHOOL_DEFS = Object.freeze([
+  {
+    id: "front_arc",
+    slots: [
+      { x: -124, y: -16, angle: 1.95, phase: 0.0 },
+      { x: -152, y: 18,  angle: 1.65, phase: 1.4 },
+      { x: -162, y: 58,  angle: 1.35, phase: 2.7 },
+      { x: -140, y: 94,  angle: 1.05, phase: 4.1 },
+    ],
+  },
+  {
+    id: "nw_arc",
+    slots: [
+      { x: -174, y: -124, angle: 2.35, phase: 0.6 },
+      { x: -202, y: -96,  angle: 1.85, phase: 2.0 },
+      { x: -210, y: -58,  angle: 1.45, phase: 3.3 },
+      { x: -190, y: -24,  angle: 1.10, phase: 4.8 },
+    ],
+  },
+  {
+    id: "sw_arc",
+    slots: [
+      { x: -172, y: 124, angle: 2.10, phase: 0.9 },
+      { x: -200, y: 152, angle: 1.70, phase: 2.2 },
+      { x: -204, y: 186, angle: 1.30, phase: 3.7 },
+      { x: -176, y: 210, angle: 0.90, phase: 5.1 },
+    ],
+  },
+]);
+const MILESTONE_ORDER = Object.freeze([
+  "first_catch",
+  "first_cash",
+  "voluntary_return",
+  "basket_upgraded",
+  "grill_lit",
+  "first_grill_feed",
+  "first_skewer_sold",
+  "fisherman_hired",
+  "first_crate_pickup",
+  "dock_repaired",
+  "first_timber_pickup",
+  "grill_expanded",
+  "post_expand_roast",
+]);
+const MILESTONE_LABELS = Object.freeze({
+  first_catch: "首次入筐",
+  first_cash: "首次收款",
+  voluntary_return: "自发折返",
+  basket_upgraded: "扩容完成",
+  grill_lit: "烤架点火",
+  first_grill_feed: "首次投料",
+  first_skewer_sold: "首串变现",
+  fisherman_hired: "雇佣渔夫",
+  first_crate_pickup: "首次岸筐取鱼",
+  dock_repaired: "码头修复",
+  first_timber_pickup: "扛起首捆木料",
+  grill_expanded: "烤架扩建完成",
+  post_expand_roast: "新炉试烤",
+});
+
+  // --- sim.mjs ---
+
+function clamp(v, min, max) {
+  return v < min ? min : v > max ? max : v;
+}
+
+function hypot2(ax, ay, bx, by) {
+  return Math.hypot(ax - bx, ay - by);
+}
+function inPad(px, py, pad) {
+  const margin = CONFIG.padTouchMargin || 0;
+  return (
+    Math.abs(px - pad.x) <= pad.halfW + margin &&
+    Math.abs(py - pad.y) <= pad.halfH + margin
+  );
+}
+
+function randomSessionId() {
+  const bytes = new Uint8Array(8);
+  if (globalThis.crypto && typeof globalThis.crypto.getRandomValues === "function") {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+function fishLivePosition(slot, time) {
+  const sway = Math.sin(time * 2.4 + slot.phase) * 7.5;
+  const drift = Math.cos(time * 1.7 + slot.phase * 0.8) * 4.5;
+  const nx = Math.cos(slot.angle);
+  const ny = Math.sin(slot.angle);
+  return {
+    x: slot.baseX + nx * drift - ny * sway,
+    y: slot.baseY + ny * drift + nx * sway,
+    heading: slot.angle + Math.cos(time * 2.4 + slot.phase) * 0.28,
+  };
+}
+function createWorldState(options = {}) {
+  const saved = options.savedProgress || null;
+  const fishSlots = [];
+  for (const school of SCHOOL_DEFS) {
+    school.slots.forEach((s, idx) => {
+      fishSlots.push({
+        id: `${school.id}_${idx}`,
+        schoolId: school.id,
+        baseX: s.x,
+        baseY: s.y,
+        angle: s.angle,
+        phase: s.phase,
+        alive: true,
+        respawnRemaining: 0,
+        swimInTimer: 0,
+        bounceCooldown: 0,
+      });
+    });
+  }
+
+  const basketPaid = saved ? clamp(Number(saved.basketPaid) || 0, 0, CONFIG.basketUpgradeCost) : 0;
+  const basketUpgraded = saved ? Boolean(saved.basketUpgraded) || basketPaid >= CONFIG.basketUpgradeCost : false;
+  const grillPaid = saved ? clamp(Number(saved.grillPaid) || 0, 0, CONFIG.grillUnlockCost) : 0;
+  const grillLit = saved ? Boolean(saved.grillLit) || grillPaid >= CONFIG.grillUnlockCost : false;
+  const fishermanPaid = saved ? clamp(Number(saved.fishermanPaid) || 0, 0, CONFIG.fishermanHireCost) : 0;
+  const fishermanHired = saved ? Boolean(saved.fishermanHired) || fishermanPaid >= CONFIG.fishermanHireCost : false;
+  const dockPaid = saved ? clamp(Number(saved.dockPaid) || 0, 0, CONFIG.dockRepairCost) : 0;
+  const dockRepaired = saved ? Boolean(saved.dockRepaired) || dockPaid >= CONFIG.dockRepairCost : false;
+  const grillExpanded = saved ? Boolean(saved.grillExpanded) : false;
+  const carryingTimber = saved ? Boolean(saved.carryingTimber && !grillExpanded) : false;
+  const capacity = basketUpgraded ? CONFIG.upgradedCapacity : CONFIG.initialCapacity;
+  const rawCount = saved ? clamp(Math.floor(Number(saved.rawCount) || 0), 0, capacity) : 0;
+  const cookedCount = saved
+    ? clamp(Math.floor(Number(saved.cookedCount) || 0), 0, Math.max(0, capacity - rawCount))
+    : 0;
+  const shoreCrateRaw = saved
+    ? clamp(Math.floor(Number(saved.shoreCrateRaw) || 0), 0, CONFIG.shoreCrateCapacity)
+    : 0;
+  const lane0Roasting = saved ? Boolean(saved.grillRoasting) : false;
+  const lane0Elapsed = saved ? clamp(Number(saved.grillRoastElapsed) || 0, 0, CONFIG.grillRoastSeconds) : 0;
+  const lane1Roasting = grillExpanded && saved ? Boolean(saved.grillLane2Roasting) : false;
+  const lane1Elapsed = grillExpanded && saved
+    ? clamp(Number(saved.grillLane2RoastElapsed) || 0, 0, CONFIG.grillRoastSeconds)
+    : 0;
+  const boatTimberAvailable = !dockRepaired
+    ? 0
+    : (grillExpanded || carryingTimber
+      ? 0
+      : (saved && typeof saved.boatTimberAvailable === "number"
+        ? clamp(Math.floor(saved.boatTimberAvailable), 0, 1)
+        : 1));
+
+  return {
+    buildId: options.buildId || BUILD_ID,
+    sessionId: options.sessionId || randomSessionId(),
+    startedAtIso: options.startedAtIso || new Date().toISOString(),
+    loadToPlayableMs: typeof options.loadToPlayableMs === "number" ? Math.round(options.loadToPlayableMs) : 0,
+    restoredFromSave: Boolean(saved),
+
+    // Playable elapsed time (starts at 0 when player first reaches playable island)
+    time: 0,
+    firstInputAt: null,
+
+    player: {
+      x: CONFIG.spawn.x,
+      y: CONFIG.spawn.y,
+      vx: 0,
+      vy: 0,
+      facing: Math.PI, // Initially facing West toward the fish arc in front of spawn
+      walkPhase: 0,
+      cash: saved ? Math.max(0, Math.floor(Number(saved.cash) || 0)) : 0,
+      capacity,
+      rawCount,
+      cookedCount,
+      carryingTimber,
+      catchTimer: 0,
+      unloadTimer: 0,
+      padFeedTimer: 0,
+      expandAnim: 0,
+      cargoBadgeTimer: 0,
+    },
+
+    shoal: {
+      slots: fishSlots,
+      leftShoalAfterFirstCash: false,
+    },
+
+    upgrades: {
+      basketPaid: basketUpgraded ? CONFIG.basketUpgradeCost : basketPaid,
+      basketUpgraded,
+      grillPaid: grillLit ? CONFIG.grillUnlockCost : grillPaid,
+      grillLit,
+      grillExpanded,
+      fishermanPaid: fishermanHired ? CONFIG.fishermanHireCost : fishermanPaid,
+      fishermanHired,
+      dockPaid: dockRepaired ? CONFIG.dockRepairCost : dockPaid,
+      dockRepaired,
+    },
+
+    fisherman: {
+      cycleElapsed: 0,
+      x: CONFIG.fishermanDropSpot.x,
+      y: CONFIG.fishermanDropSpot.y,
+      facing: Math.PI,
+      carryingFish: false,
+      state: fishermanHired
+        ? (shoreCrateRaw >= CONFIG.shoreCrateCapacity ? "full_wait" : "wading_out")
+        : "idle",
+      hireAnim: 0,
+    },
+
+    shoreCrate: {
+      rawCount: shoreCrateRaw,
+      pickupTimer: 0,
+    },
+
+    boat: {
+      phase: !dockRepaired ? "locked" : "docked",
+      phaseTimer: 0,
+      timberAvailable: boatTimberAvailable,
+      timberPickedTotal: Math.max(0, Math.floor(Number(saved?.timberPickedTotal) || 0)),
+      repairAnim: 0,
+    },
+
+    grill: {
+      rawQueue: saved ? clamp(Math.floor(Number(saved.grillRawQueue) || 0), 0, CONFIG.grillMaxRawQueue) : 0,
+      cookedReady: saved ? clamp(Math.floor(Number(saved.grillCookedReady) || 0), 0, CONFIG.grillMaxCookedTray) : 0,
+      lanes: [
+        { roasting: lane0Roasting, roastElapsed: lane0Elapsed },
+        { roasting: lane1Roasting, roastElapsed: lane1Elapsed },
+      ],
+      roasting: lane0Roasting || lane1Roasting,
+      roastElapsed: lane0Roasting ? lane0Elapsed : lane1Elapsed,
+      inFeedZone: false,
+      feedTimer: 0,
+      feedCooldown: 0,
+      fedInCurrentVisit: 0,
+      pickupTimer: 0,
+      igniteAnim: 0,
+      expandAnim: 0,
+      expandProgress: 0,
+      celebrationTimer: 0,
+      postExpandCookedCount: Math.max(0, Math.floor(Number(saved?.postExpandCookedCount) || 0)),
+    },
+
+    stall: {
+      rawOnTray: 0,
+      cookedOnTray: 0,
+      pendingSales: [], // { kind: 'raw'|'cooked', timer: number }
+      cashBundles: [],  // { value: 2|8, kind: 'raw'|'cooked', age: number, x: number, y: number }
+      cookedDishFlipAnim: grillLit ? 1 : 0,
+      buyerPulse: 0,
+      cookedSoldTotal: 0,
+      rawSoldTotal: 0,
+    },
+
+    // Visual-only transient effects (mute-safe directional cues & rim bounces)
+    flights: [],    // { kind, fromX, fromY, toX, toY, age, duration }
+    rimBounces: [], // { x, y, vx, vy, age, duration }
+    soundEvents: [], // drained each frame by audio layer
+
+    hint: {
+      kind: null,
+      targetX: 0,
+      targetY: 0,
+      idleTimer: 0,
+      active: false,
+      alpha: 0,
+    },
+
+    // Playtest telemetry & researcher annotations
+    telemetry: {
+      viewportMode: options.viewportMode || "landscape",
+      inputModes: [],
+      milestones: {
+        first_catch: null,
+        first_cash: null,
+        voluntary_return: null,
+        basket_upgraded: null,
+        grill_lit: null,
+        first_grill_feed: null,
+        first_skewer_sold: null,
+        fisherman_hired: null,
+        first_crate_pickup: null,
+        dock_repaired: null,
+        first_timber_pickup: null,
+        grill_expanded: null,
+        post_expand_roast: null,
+      },
+      hintedSteps: [],
+      softHintsShown: [],
+      pendingFirstSkewerCash: false,
+    },
+
+    saveDirty: false,
+  };
+}
+
+function recordInputMode(state, mode) {
+  if (!mode) return;
+  if (!state.telemetry.inputModes.includes(mode)) {
+    state.telemetry.inputModes.push(mode);
+  }
+}
+
+function stampMilestone(state, key) {
+  if (state.telemetry.milestones[key] === null) {
+    state.telemetry.milestones[key] = Number(state.time.toFixed(2));
+  }
+}
+
+function addFlight(state, kind, fromX, fromY, toX, toY, duration = 0.24) {
+  state.flights.push({
+    kind,
+    fromX,
+    fromY,
+    toX,
+    toY,
+    age: 0,
+    duration,
+  });
+}
+function markStepHinted(state, stepKey, hinted = true) {
+  if (!MILESTONE_ORDER.includes(stepKey)) return;
+  const list = state.telemetry.hintedSteps;
+  const idx = list.indexOf(stepKey);
+  if (hinted && idx === -1) {
+    list.push(stepKey);
+  } else if (!hinted && idx !== -1) {
+    list.splice(idx, 1);
+  }
+}
+function extractSaveSnapshot(state) {
+  const lane0Roasting = state.grill.lanes[0].roasting || (state.grill.roasting && !state.grill.lanes[1].roasting);
+  const lane0Elapsed = state.grill.lanes[0].roasting
+    ? state.grill.lanes[0].roastElapsed
+    : (!state.grill.lanes[1].roasting ? state.grill.roastElapsed : 0);
+  return {
+    version: 3,
+    cash: state.player.cash,
+    rawCount: state.player.rawCount,
+    cookedCount: state.player.cookedCount,
+    carryingTimber: state.player.carryingTimber,
+    basketPaid: state.upgrades.basketPaid,
+    basketUpgraded: state.upgrades.basketUpgraded,
+    grillPaid: state.upgrades.grillPaid,
+    grillLit: state.upgrades.grillLit,
+    grillExpanded: state.upgrades.grillExpanded,
+    grillRawQueue: state.grill.rawQueue,
+    grillRoasting: lane0Roasting,
+    grillRoastElapsed: Number(lane0Elapsed.toFixed(3)),
+    grillLane2Roasting: state.grill.lanes[1].roasting,
+    grillLane2RoastElapsed: Number(state.grill.lanes[1].roastElapsed.toFixed(3)),
+    grillCookedReady: state.grill.cookedReady,
+    postExpandCookedCount: state.grill.postExpandCookedCount,
+    fishermanPaid: state.upgrades.fishermanPaid,
+    fishermanHired: state.upgrades.fishermanHired,
+    shoreCrateRaw: state.shoreCrate.rawCount,
+    dockPaid: state.upgrades.dockPaid,
+    dockRepaired: state.upgrades.dockRepaired,
+    boatTimberAvailable: state.boat.timberAvailable,
+    timberPickedTotal: state.boat.timberPickedTotal,
+    updatedAt: new Date().toISOString(),
+  };
+}
+function buildPlaytestReceipt(state) {
+  let lastCompletedStep = "none";
+  for (const key of MILESTONE_ORDER) {
+    if (state.telemetry.milestones[key] !== null) {
+      lastCompletedStep = key;
+    }
+  }
+  return {
+    schema: "shoal-harbor-greybox-receipt-v1",
+    buildId: state.buildId,
+    sessionId: state.sessionId,
+    startedAt: state.startedAtIso,
+    viewportMode: state.telemetry.viewportMode,
+    restoredFromSave: state.restoredFromSave,
+    loadToPlayableMs: state.loadToPlayableMs,
+    playableDurationSec: Number(state.time.toFixed(2)),
+    firstInputSec: state.firstInputAt,
+    inputModes: [...state.telemetry.inputModes],
+    lastCompletedStep,
+    observationGates: {
+      returnedAfterFirstCash: state.telemetry.milestones.voluntary_return !== null,
+      reroutedToGrillAfterLit: state.telemetry.milestones.first_grill_feed !== null,
+      hiredFisherman: state.telemetry.milestones.fisherman_hired !== null,
+      usedShoreCrate: state.telemetry.milestones.first_crate_pickup !== null,
+      pickedUpTimber: state.telemetry.milestones.first_timber_pickup !== null,
+      installedTimberOnGrill: state.telemetry.milestones.grill_expanded !== null,
+      testedExpandedGrill: state.telemetry.milestones.post_expand_roast !== null,
+    },
+    milestonesSec: { ...state.telemetry.milestones },
+    hintedSteps: [...state.telemetry.hintedSteps],
+    softHintsShown: [...state.telemetry.softHintsShown],
+    totals: {
+      cashOnHand: state.player.cash,
+      basketCapacity: state.player.capacity,
+      rawSold: state.stall.rawSoldTotal,
+      skewersSold: state.stall.cookedSoldTotal,
+      grillPaid: state.upgrades.grillPaid,
+      grillExpanded: state.upgrades.grillExpanded,
+      fishermanPaid: state.upgrades.fishermanPaid,
+      dockPaid: state.upgrades.dockPaid,
+      timberPickedTotal: state.boat.timberPickedTotal,
+      postExpandCookedCount: state.grill.postExpandCookedCount,
+    },
+  };
+}
+
+/**
+ * Advance simulation by dt seconds (clamped for deterministic stability).
+ * input: { moveX: -1..1, moveY: -1..1, targetX?: number, targetY?: number, mode?: 'keyboard'|'mouse_drag'|'touch_drag' }
+ */
+function stepWorld(state, input = {}, rawDt = 1 / 60) {
+  const dt = clamp(rawDt, 0, 0.05);
+  if (dt <= 0) return state;
+
+  state.time += dt;
+  const p = state.player;
+  const prevCargo = p.rawCount + p.cookedCount;
+
+  // 1. Resolve movement vector
+  let mx = Number(input.moveX) || 0;
+  let my = Number(input.moveY) || 0;
+  if (typeof input.targetX === "number" && typeof input.targetY === "number") {
+    const dx = input.targetX - p.x;
+    const dy = input.targetY - p.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 6) {
+      const strength = clamp(dist / 26, 0.25, 1.0);
+      mx = (dx / dist) * strength;
+      my = (dy / dist) * strength;
+    } else {
+      mx = 0;
+      my = 0;
+    }
+  }
+
+  const mag = Math.hypot(mx, my);
+  if (mag > 0.02) {
+    const norm = mag > 1 ? 1 / mag : 1;
+    mx *= norm;
+    my *= norm;
+    p.vx = mx * CONFIG.playerSpeed;
+    p.vy = my * CONFIG.playerSpeed;
+    p.facing = Math.atan2(my, mx);
+    p.walkPhase += dt * 10 * Math.min(1, mag);
+    if (state.firstInputAt === null) {
+      state.firstInputAt = Number(state.time.toFixed(2));
+    }
+    recordInputMode(state, input.mode);
+  } else {
+    p.vx = 0;
+    p.vy = 0;
+  }
+
+  const prevY = p.y;
+  p.x = clamp(p.x + p.vx * dt, CONFIG.worldBounds.minX, CONFIG.worldBounds.maxX);
+  p.y = clamp(p.y + p.vy * dt, CONFIG.worldBounds.minY, CONFIG.worldBounds.maxY);
+
+  // Enforce pier walkway boundaries (north shore sealed until dock is repaired)
+  if (!state.upgrades.dockRepaired) {
+    p.y = Math.max(p.y, CONFIG.pierStartY);
+  } else if (p.y < CONFIG.pierStartY) {
+    if (
+      prevY >= CONFIG.pierStartY - 12 &&
+      (p.x < CONFIG.pierMouthMinX || p.x > CONFIG.pierMouthMaxX)
+    ) {
+      p.y = CONFIG.pierStartY;
+    } else if (p.y >= CONFIG.pierHeadStartY) {
+      // Smooth wooden apron funnel from +-30u ([4..64]) at pierStartY down to +-20u ([14..54]) on bridge
+      const rampT = clamp((CONFIG.pierStartY - p.y) / 36, 0, 1);
+      const halfBridge = 30 - (30 - CONFIG.pierBridgeHalfWidth) * rampT;
+      p.x = clamp(p.x, CONFIG.emptyBerth.x - halfBridge, CONFIG.emptyBerth.x + halfBridge);
+    } else {
+      p.x = clamp(p.x, CONFIG.emptyBerth.x - 36, CONFIG.emptyBerth.x + 36);
+      p.y = Math.max(p.y, CONFIG.pierMinY);
+    }
+  }
+
+  // Prevent walking right through the solid stall counter, North Grill hardware row, or Shore Crate
+  pushOutOfCircle(p, CONFIG.stallCounter.x + 8, CONFIG.stallCounter.y, 26);
+  pushOutOfCircle(p, CONFIG.grillCenter.x, CONFIG.grillCenter.y, 26);
+  if (state.upgrades.grillLit) {
+    pushOutOfCircle(p, CONFIG.grillRawRack.x, CONFIG.grillRawRack.y, 18);
+    pushOutOfCircle(p, CONFIG.grillLane2Center.x, CONFIG.grillLane2Center.y, 24);
+    pushOutOfCircle(p, CONFIG.grillCookedPlatter.x, CONFIG.grillCookedPlatter.y, 20);
+  }
+  if (state.upgrades.fishermanHired) {
+    pushOutOfCircle(p, CONFIG.shoreCrate.x, CONFIG.shoreCrate.y, 18);
+  }
+
+  // Track observation gate #1 prerequisite: player has collected first cash on shore, then returns to shoal
+  if (state.telemetry.milestones.first_cash !== null) {
+    if (p.x > CONFIG.shoalWaterMaxX + 40) {
+      state.shoal.leftShoalAfterFirstCash = true;
+    }
+    if (state.shoal.leftShoalAfterFirstCash && p.x <= CONFIG.shoalWaterMaxX) {
+      stampMilestone(state, "voluntary_return");
+    }
+  }
+
+  // 2. Shoal fish respawn, catching, and full-basket rim bounce
+  p.catchTimer = Math.max(0, p.catchTimer - dt);
+  for (const slot of state.shoal.slots) {
+    slot.bounceCooldown = Math.max(0, slot.bounceCooldown - dt);
+    if (!slot.alive) {
+      slot.respawnRemaining -= dt;
+      if (slot.respawnRemaining <= 0) {
+        slot.alive = true;
+        slot.respawnRemaining = 0;
+        slot.swimInTimer = 0.45;
+      }
+      continue;
+    }
+    slot.swimInTimer = Math.max(0, slot.swimInTimer - dt);
+    const live = fishLivePosition(slot, state.time);
+    const dist = hypot2(p.x, p.y, live.x, live.y);
+    if (dist <= CONFIG.catchRadius) {
+      const carried = p.rawCount + p.cookedCount;
+      if (carried < p.capacity) {
+        if (p.catchTimer <= 0) {
+          slot.alive = false;
+          slot.respawnRemaining = CONFIG.fishRespawnSeconds;
+          p.rawCount += 1;
+          p.catchTimer = CONFIG.catchCooldown;
+          state.saveDirty = true;
+          addFlight(state, "raw_to_basket", live.x, live.y, p.x, p.y - 18, 0.22);
+          state.soundEvents.push("catch");
+          stampMilestone(state, "first_catch");
+          if (state.telemetry.milestones.first_cash !== null) {
+            stampMilestone(state, "voluntary_return");
+          }
+        }
+      } else if (slot.bounceCooldown <= 0) {
+        // Basket is full: fish taps top rim and bounces back into the shoal without dying
+        slot.bounceCooldown = CONFIG.rimBounceCooldown;
+        const dir = live.x < p.x ? -1 : -0.7;
+        state.rimBounces.push({
+          x: p.x,
+          y: p.y - 26,
+          vx: dir * 56,
+          vy: -68,
+          age: 0,
+          duration: 0.46,
+        });
+        state.soundEvents.push("rim_bounce");
+      }
+    }
+  }
+
+  // 3. Payment pads (off main path; strictly sequential: basket -> grill -> fisherman -> dock)
+  p.padFeedTimer = Math.max(0, p.padFeedTimer - dt);
+  if (!state.upgrades.basketUpgraded) {
+    processPaymentPad(state, CONFIG.basketPad, "basketPaid", "basketUpgraded", CONFIG.basketUpgradeCost, CONFIG.coinFeedStep, () => {
+      p.capacity = CONFIG.upgradedCapacity;
+      p.expandAnim = 1.0;
+      state.soundEvents.push("upgrade");
+      stampMilestone(state, "basket_upgraded");
+    });
+  } else if (!state.upgrades.grillLit) {
+    processPaymentPad(state, CONFIG.grillPad, "grillPaid", "grillLit", CONFIG.grillUnlockCost, CONFIG.coinFeedStep, () => {
+      state.grill.igniteAnim = 1.0;
+      state.stall.cookedDishFlipAnim = 0.01;
+      state.soundEvents.push("grill_ignite");
+      stampMilestone(state, "grill_lit");
+    });
+  } else if (!state.upgrades.fishermanHired) {
+    processPaymentPad(state, CONFIG.fishermanPad, "fishermanPaid", "fishermanHired", CONFIG.fishermanHireCost, CONFIG.fishermanCoinStep, () => {
+      state.fisherman.hireAnim = 1.0;
+      state.fisherman.x = CONFIG.fishermanDropSpot.x;
+      state.fisherman.y = CONFIG.fishermanDropSpot.y;
+      state.fisherman.state = "wading_out";
+      state.soundEvents.push("fisherman_hire");
+      stampMilestone(state, "fisherman_hired");
+    });
+  } else if (!state.upgrades.dockRepaired) {
+    processPaymentPad(state, CONFIG.dockPad, "dockPaid", "dockRepaired", CONFIG.dockRepairCost, CONFIG.dockCoinStep, () => {
+      state.boat.repairAnim = 1.0;
+      state.boat.phase = "arriving";
+      state.boat.phaseTimer = 0;
+      state.boat.timberAvailable = 1;
+      state.soundEvents.push("dock_repair");
+      stampMilestone(state, "dock_repaired");
+    });
+  }
+
+  // 4. Lit Grill: Feed Zone, 1-or-2 Independent Lanes, Timber Installation & Pickup Zone
+  if (state.upgrades.grillLit) {
+    const g = state.grill;
+    if (state.stall.cookedDishFlipAnim > 0 && state.stall.cookedDishFlipAnim < 1) {
+      state.stall.cookedDishFlipAnim = Math.min(1, state.stall.cookedDishFlipAnim + dt * 3.2);
+    }
+
+    // Install carried timber bundle inside road-adjacent Lane 2 delivery zone via 0.45s circular hold
+    if (!state.upgrades.grillExpanded && p.carryingTimber) {
+      const inExpandZone =
+        hypot2(p.x, p.y, CONFIG.grillExpandZone.x, CONFIG.grillExpandZone.y) <= CONFIG.grillExpandZone.r;
+      if (inExpandZone) {
+        g.expandProgress = Math.min(CONFIG.grillExpandHoldSeconds, g.expandProgress + dt);
+        if (g.expandProgress >= CONFIG.grillExpandHoldSeconds) {
+          g.expandProgress = 0;
+          p.carryingTimber = false;
+          state.upgrades.grillExpanded = true;
+          g.expandAnim = 1.0;
+          g.celebrationTimer = CONFIG.grillExpandCelebrationSeconds;
+          state.saveDirty = true;
+          addFlight(state, "timber_to_grill", p.x, p.y - 16, CONFIG.grillLane2Center.x, CONFIG.grillLane2Center.y, 0.24);
+          state.soundEvents.push("grill_expand");
+          stampMilestone(state, "grill_expanded");
+        }
+      } else {
+        g.expandProgress = Math.max(0, g.expandProgress - dt * 2.5);
+      }
+    } else if (g.expandProgress > 0) {
+      g.expandProgress = 0;
+    }
+
+    // Back-compat sync if external code set g.roasting directly
+    if (g.roasting && !g.lanes[0].roasting && !g.lanes[1].roasting) {
+      g.lanes[0].roasting = true;
+      g.lanes[0].roastElapsed = g.roastElapsed;
+    }
+
+    const activeLaneCount = state.upgrades.grillExpanded ? 2 : 1;
+
+    g.feedCooldown = Math.max(0, g.feedCooldown - dt);
+    const feedDist = hypot2(p.x, p.y, CONFIG.grillFeedZone.x, CONFIG.grillFeedZone.y);
+    if (!g.inFeedZone) {
+      if (feedDist <= CONFIG.grillFeedZone.r) {
+        g.inFeedZone = true;
+        g.fedInCurrentVisit = 0;
+        g.feedTimer = Math.max(CONFIG.grillFirstFeedDelay, g.feedCooldown);
+      }
+    } else if (feedDist > CONFIG.grillFeedExitRadius) {
+      // Walk clearly outside exit hysteresis -> stop immediately and reset batch cadence
+      g.inFeedZone = false;
+      g.feedTimer = 0;
+      g.fedInCurrentVisit = 0;
+    }
+
+    if (g.inFeedZone) {
+      const rackFree = CONFIG.grillMaxRawQueue - g.rawQueue;
+      const batchTake = Math.min(CONFIG.grillBatchSize, p.rawCount, rackFree);
+      if (batchTake > 0) {
+        g.feedTimer -= dt;
+        if (g.feedTimer <= 0 && g.feedCooldown <= 0) {
+          const roastingCount = countRoastingLanes(g, activeLaneCount);
+          const idleLaneIdx = (g.cookedReady + roastingCount < CONFIG.grillMaxCookedTray)
+            ? g.lanes.slice(0, activeLaneCount).findIndex((lane) => !lane.roasting)
+            : -1;
+          const goesDirectToGrate =
+            idleLaneIdx !== -1 &&
+            g.rawQueue + batchTake >= CONFIG.grillBatchSize;
+          const targetPos = goesDirectToGrate
+            ? (idleLaneIdx === 0 ? CONFIG.grillCenter : CONFIG.grillLane2Center)
+            : CONFIG.grillRawRack;
+          const targetY = goesDirectToGrate ? targetPos.y - 4 : targetPos.y;
+
+          p.rawCount -= batchTake;
+          g.rawQueue += batchTake;
+          g.fedInCurrentVisit += 1;
+          g.feedCooldown = CONFIG.grillMinFeedCooldown;
+          g.feedTimer =
+            g.fedInCurrentVisit === 1
+              ? CONFIG.grillSecondFeedInterval
+              : CONFIG.grillRepeatFeedInterval;
+          state.saveDirty = true;
+          for (let i = 0; i < batchTake; i += 1) {
+            addFlight(
+              state,
+              "raw_to_grill",
+              p.x - i * 4,
+              p.y - 16 - i * 6,
+              targetPos.x + i * 6,
+              targetY - i * 4,
+              0.22 + i * 0.03
+            );
+          }
+          state.soundEvents.push("grill_feed");
+          stampMilestone(state, "first_grill_feed");
+          if (state.upgrades.grillExpanded) {
+            stampMilestone(state, "post_expand_roast");
+          }
+        }
+      }
+    }
+
+    // Start or advance each independent grill lane (1 fish -> 0.75s -> 1 grilled fish; 2 parallel lanes when expanded)
+    for (let li = 0; li < activeLaneCount; li += 1) {
+      const lane = g.lanes[li];
+      if (
+        !lane.roasting &&
+        g.rawQueue >= CONFIG.grillBatchSize &&
+        g.cookedReady + countRoastingLanes(g, activeLaneCount) < CONFIG.grillMaxCookedTray
+      ) {
+        g.rawQueue -= CONFIG.grillBatchSize;
+        lane.roasting = true;
+        lane.roastElapsed = 0;
+        state.saveDirty = true;
+      }
+      if (lane.roasting) {
+        lane.roastElapsed += dt;
+        if (lane.roastElapsed >= CONFIG.grillRoastSeconds) {
+          lane.roasting = false;
+          lane.roastElapsed = 0;
+          g.cookedReady += 1;
+          if (state.upgrades.grillExpanded) {
+            g.postExpandCookedCount += 1;
+            stampMilestone(state, "post_expand_roast");
+          }
+          state.saveDirty = true;
+          const src = li === 0 ? CONFIG.grillCenter : CONFIG.grillLane2Center;
+          addFlight(
+            state,
+            "grill_to_tray",
+            src.x,
+            src.y - 8,
+            CONFIG.grillCookedPlatter.x,
+            CONFIG.grillCookedPlatter.y,
+            0.22
+          );
+          state.soundEvents.push("skewer_ready");
+          if (
+            g.rawQueue >= CONFIG.grillBatchSize &&
+            g.cookedReady + countRoastingLanes(g, activeLaneCount) < CONFIG.grillMaxCookedTray
+          ) {
+            g.rawQueue -= CONFIG.grillBatchSize;
+            lane.roasting = true;
+          }
+        }
+      }
+    }
+
+    // Mirror lane activity for single-field callers
+    g.roasting = g.lanes[0].roasting || (activeLaneCount > 1 && g.lanes[1].roasting);
+    g.roastElapsed = g.lanes[0].roasting
+      ? g.lanes[0].roastElapsed
+      : (activeLaneCount > 1 && g.lanes[1].roasting ? g.lanes[1].roastElapsed : 0);
+
+    // East Pickup Zone: take finished skewers onto top of basket
+    g.pickupTimer = Math.max(0, g.pickupTimer - dt);
+    const insidePickup =
+      hypot2(p.x, p.y, CONFIG.grillPickupZone.x, CONFIG.grillPickupZone.y) <= CONFIG.grillPickupZone.r;
+    if (insidePickup && g.cookedReady > 0 && p.rawCount + p.cookedCount < p.capacity && g.pickupTimer <= 0) {
+      g.cookedReady -= 1;
+      p.cookedCount += 1;
+      g.pickupTimer = CONFIG.grillPickupInterval;
+      state.saveDirty = true;
+      addFlight(
+        state,
+        "skewer_to_basket",
+        CONFIG.grillCookedPlatter.x,
+        CONFIG.grillCookedPlatter.y,
+        p.x,
+        p.y - 24,
+        0.2
+      );
+      state.soundEvents.push("pickup_skewer");
+    }
+  }
+
+  // 5. East Fish Stall: shared unload zone (cooked skewers unload FIRST, raw fish second)
+  p.unloadTimer = Math.max(0, p.unloadTimer - dt);
+  const insideStall =
+    hypot2(p.x, p.y, CONFIG.stallUnloadZone.x, CONFIG.stallUnloadZone.y) <= CONFIG.stallUnloadZone.r;
+  if (insideStall && p.unloadTimer <= 0 && (p.cookedCount > 0 || p.rawCount > 0)) {
+    if (p.cookedCount > 0) {
+      p.cookedCount -= 1;
+      state.stall.cookedOnTray += 1;
+      state.stall.pendingSales.push({ kind: "cooked", timer: CONFIG.buyerServeDelay });
+      p.unloadTimer = CONFIG.unloadInterval;
+      state.saveDirty = true;
+      addFlight(
+        state,
+        "cooked_to_stall",
+        p.x,
+        p.y - 24,
+        CONFIG.stallCookedTray.x,
+        CONFIG.stallCookedTray.y,
+        0.2
+      );
+      state.soundEvents.push("unload_cooked");
+    } else if (p.rawCount > 0) {
+      p.rawCount -= 1;
+      state.stall.rawOnTray += 1;
+      state.stall.pendingSales.push({ kind: "raw", timer: CONFIG.buyerServeDelay });
+      p.unloadTimer = CONFIG.unloadInterval;
+      state.saveDirty = true;
+      addFlight(
+        state,
+        "raw_to_stall",
+        p.x,
+        p.y - 18,
+        CONFIG.stallRawTray.x,
+        CONFIG.stallRawTray.y,
+        0.2
+      );
+      state.soundEvents.push("unload_raw");
+    }
+  }
+
+  // Buyers take items from stall trays and drop bills onto the nearby Cash Mat
+  for (let i = state.stall.pendingSales.length - 1; i >= 0; i -= 1) {
+    const sale = state.stall.pendingSales[i];
+    sale.timer -= dt;
+    if (sale.timer <= 0) {
+      state.stall.pendingSales.splice(i, 1);
+      const isCooked = sale.kind === "cooked";
+      if (isCooked) {
+        state.stall.cookedOnTray = Math.max(0, state.stall.cookedOnTray - 1);
+        state.stall.cookedSoldTotal += 1;
+        state.telemetry.pendingFirstSkewerCash = true;
+      } else {
+        state.stall.rawOnTray = Math.max(0, state.stall.rawOnTray - 1);
+        state.stall.rawSoldTotal += 1;
+      }
+      const idx = state.stall.cashBundles.length;
+      const col = idx % 3;
+      const row = Math.floor(idx / 3) % 4;
+      const dropX = CONFIG.cashMat.x + (col - 1) * 11;
+      const dropY = CONFIG.cashMat.y + (row - 1.5) * 7;
+      state.stall.cashBundles.push({
+        value: isCooked ? CONFIG.cookedSkewerPrice : CONFIG.rawFishPrice,
+        kind: sale.kind,
+        age: 0,
+        x: dropX,
+        y: dropY,
+      });
+      state.stall.buyerPulse = 1.0;
+      addFlight(
+        state,
+        isCooked ? "cash_thick_drop" : "cash_thin_drop",
+        CONFIG.stallCounter.x + 12,
+        isCooked ? CONFIG.stallCookedTray.y : CONFIG.stallRawTray.y,
+        dropX,
+        dropY,
+        CONFIG.cashSettleSeconds
+      );
+    }
+  }
+
+  // Collect cash bundles once settled on the mat and within arm's reach
+  let collectedCash = 0;
+  let collectedCookedCash = false;
+  const withinCashMat =
+    hypot2(p.x, p.y, CONFIG.cashMat.x, CONFIG.cashMat.y) <= CONFIG.cashMat.pickupRadius;
+  for (let i = state.stall.cashBundles.length - 1; i >= 0; i -= 1) {
+    const bundle = state.stall.cashBundles[i];
+    bundle.age += dt;
+    if (withinCashMat && bundle.age >= CONFIG.cashSettleSeconds) {
+      state.stall.cashBundles.splice(i, 1);
+      collectedCash += bundle.value;
+      if (bundle.kind === "cooked") {
+        collectedCookedCash = true;
+      }
+      addFlight(
+        state,
+        bundle.kind === "cooked" ? "cash_thick_pickup" : "cash_thin_pickup",
+        bundle.x,
+        bundle.y,
+        p.x,
+        p.y - 12,
+        0.18
+      );
+    }
+  }
+  if (collectedCash > 0) {
+    p.cash += collectedCash;
+    state.saveDirty = true;
+    state.soundEvents.push("cash_pickup");
+    stampMilestone(state, "first_cash");
+    if (collectedCookedCash) {
+      stampMilestone(state, "first_skewer_sold");
+      state.telemetry.pendingFirstSkewerCash = false;
+    }
+  }
+
+  // 6. Hired Fisherman & Shore Crate (wades in south bay, pauses at 8/8 crate capacity)
+  if (state.upgrades.fishermanHired) {
+    stepFishermanStation(state, dt);
+  }
+
+  // 7. Repaired Dock & Timber Supply Boat (first bundle included with repair)
+  if (state.upgrades.dockRepaired) {
+    stepSupplyBoat(state, dt);
+  }
+
+  // Update cargo micro-badge timer & adaptive delayed foot-compass hint
+  const curCargo = p.rawCount + p.cookedCount;
+  if (curCargo === 0) {
+    p.cargoBadgeTimer = 0;
+  } else if (curCargo !== prevCargo) {
+    p.cargoBadgeTimer = CONFIG.basketBadgeShowSeconds;
+  } else {
+    p.cargoBadgeTimer = Math.max(0, p.cargoBadgeTimer - dt);
+  }
+  stepSoftHint(state, dt);
+
+  // 8. Decay visual animations & transient flights
+  p.expandAnim = Math.max(0, p.expandAnim - dt * 1.8);
+  state.grill.igniteAnim = Math.max(0, state.grill.igniteAnim - dt * 1.6);
+  state.grill.expandAnim = Math.max(0, state.grill.expandAnim - dt * 1.5);
+  state.grill.celebrationTimer = Math.max(0, state.grill.celebrationTimer - dt);
+  state.stall.buyerPulse = Math.max(0, state.stall.buyerPulse - dt * 2.5);
+  state.fisherman.hireAnim = Math.max(0, state.fisherman.hireAnim - dt * 1.5);
+  state.boat.repairAnim = Math.max(0, state.boat.repairAnim - dt * 1.4);
+
+  for (let i = state.flights.length - 1; i >= 0; i -= 1) {
+    const f = state.flights[i];
+    f.age += dt;
+    if (f.age >= f.duration) {
+      state.flights.splice(i, 1);
+    }
+  }
+  for (let i = state.rimBounces.length - 1; i >= 0; i -= 1) {
+    const b = state.rimBounces[i];
+    b.age += dt;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.vy += 260 * dt;
+    if (b.age >= b.duration) {
+      state.rimBounces.splice(i, 1);
+    }
+  }
+
+  return state;
+}
+
+function pushOutOfCircle(p, cx, cy, minDist) {
+  const dx = p.x - cx;
+  const dy = p.y - cy;
+  const d = Math.hypot(dx, dy);
+  if (d > 0 && d < minDist) {
+    p.x = cx + (dx / d) * minDist;
+    p.y = cy + (dy / d) * minDist;
+  }
+}
+
+function countRoastingLanes(grill, activeLaneCount) {
+  let active = 0;
+  for (let i = 0; i < activeLaneCount; i += 1) {
+    if (grill.lanes[i]?.roasting) active += 1;
+  }
+  return active;
+}
+
+function processPaymentPad(state, pad, paidKey, doneKey, cost, coinStep, onComplete) {
+  const p = state.player;
+  if (!inPad(p.x, p.y, pad) || p.cash <= 0 || p.padFeedTimer > 0) return;
+  const need = cost - state.upgrades[paidKey];
+  const pay = Math.min(coinStep, p.cash, need);
+  if (pay <= 0) return;
+  p.cash -= pay;
+  state.upgrades[paidKey] += pay;
+  p.padFeedTimer = CONFIG.coinFeedInterval;
+  state.saveDirty = true;
+  addFlight(state, "coin_to_pad", p.x, p.y - 10, pad.x, pad.y, 0.18);
+  state.soundEvents.push("coin_tick");
+  if (state.upgrades[paidKey] >= cost) {
+    state.upgrades[doneKey] = true;
+    onComplete();
+  }
+}
+
+function stepFishermanStation(state, dt) {
+  const f = state.fisherman;
+  const crate = state.shoreCrate;
+  const p = state.player;
+  const drop = CONFIG.fishermanDropSpot;
+  const wade = CONFIG.fishermanWadeSpot;
+
+  if (crate.rawCount >= CONFIG.shoreCrateCapacity) {
+    // Pause at crate edge once crate is full (8/8) until player picks up fish
+    const dx = drop.x - f.x;
+    const dy = drop.y - f.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 1) {
+      const step = Math.min(dist, 110 * dt);
+      f.x += (dx / dist) * step;
+      f.y += (dy / dist) * step;
+    } else {
+      f.x = drop.x;
+      f.y = drop.y;
+    }
+    f.facing = 0;
+    f.carryingFish = false;
+    f.state = "full_wait";
+    f.cycleElapsed = 0;
+  } else {
+    f.cycleElapsed += dt;
+    while (f.cycleElapsed >= CONFIG.fishermanCatchSeconds && crate.rawCount < CONFIG.shoreCrateCapacity) {
+      f.cycleElapsed -= CONFIG.fishermanCatchSeconds;
+      crate.rawCount += 1;
+      state.saveDirty = true;
+      addFlight(state, "fisherman_to_crate", drop.x, drop.y - 12, CONFIG.shoreCrate.x, CONFIG.shoreCrate.y - 4, 0.22);
+      state.soundEvents.push("crate_drop");
+    }
+
+    if (crate.rawCount >= CONFIG.shoreCrateCapacity) {
+      f.x = drop.x;
+      f.y = drop.y;
+      f.facing = 0;
+      f.carryingFish = false;
+      f.state = "full_wait";
+      f.cycleElapsed = 0;
+    } else if (f.cycleElapsed < 0.7) {
+      const t = f.cycleElapsed / 0.7;
+      f.x = drop.x + (wade.x - drop.x) * t;
+      f.y = drop.y + (wade.y - drop.y) * t;
+      f.facing = Math.PI;
+      f.carryingFish = false;
+      f.state = "wading_out";
+    } else if (f.cycleElapsed < 2.2) {
+      f.x = wade.x;
+      f.y = wade.y + Math.sin(state.time * 4.5) * 1.5;
+      f.facing = Math.PI;
+      f.carryingFish = false;
+      f.state = "fishing";
+    } else {
+      const t = (f.cycleElapsed - 2.2) / (CONFIG.fishermanCatchSeconds - 2.2);
+      f.x = wade.x + (drop.x - wade.x) * clamp(t, 0, 1);
+      f.y = wade.y + (drop.y - wade.y) * clamp(t, 0, 1);
+      f.facing = 0;
+      f.carryingFish = true;
+      f.state = "carrying_back";
+    }
+  }
+
+  // Player picks up fish from the shore crate onto basket
+  crate.pickupTimer = Math.max(0, crate.pickupTimer - dt);
+  const inPickup =
+    hypot2(p.x, p.y, CONFIG.shoreCratePickupZone.x, CONFIG.shoreCratePickupZone.y) <=
+    CONFIG.shoreCratePickupZone.r;
+  if (
+    inPickup &&
+    crate.rawCount > 0 &&
+    p.rawCount + p.cookedCount < p.capacity &&
+    crate.pickupTimer <= 0
+  ) {
+    crate.rawCount -= 1;
+    p.rawCount += 1;
+    crate.pickupTimer = CONFIG.shoreCratePickupInterval;
+    state.saveDirty = true;
+    addFlight(state, "raw_to_basket", CONFIG.shoreCrate.x, CONFIG.shoreCrate.y - 4, p.x, p.y - 18, 0.2);
+    state.soundEvents.push("crate_pickup");
+    stampMilestone(state, "first_crate_pickup");
+  }
+}
+
+function stepSupplyBoat(state, dt) {
+  const b = state.boat;
+  const p = state.player;
+
+  if (b.phase === "arriving") {
+    b.phaseTimer += dt;
+    if (b.phaseTimer >= CONFIG.boatArriveDuration) {
+      b.phase = "docked";
+      b.phaseTimer = 0;
+      state.saveDirty = true;
+      state.soundEvents.push("boat_arrive");
+    }
+  } else if (b.phase === "docked") {
+    const inPickup =
+      hypot2(p.x, p.y, CONFIG.timberPickupZone.x, CONFIG.timberPickupZone.y) <= CONFIG.timberPickupZone.r;
+    if (inPickup && b.timberAvailable > 0 && !p.carryingTimber) {
+      b.timberAvailable -= 1;
+      p.carryingTimber = true;
+      b.timberPickedTotal += 1;
+      state.saveDirty = true;
+      addFlight(
+        state,
+        "timber_to_player",
+        CONFIG.emptyBerth.x,
+        CONFIG.emptyBerth.y - 46,
+        p.x,
+        p.y - 16,
+        0.24
+      );
+      state.soundEvents.push("timber_pickup");
+      stampMilestone(state, "first_timber_pickup");
+    }
+  }
+}
+
+function stepSoftHint(state, dt) {
+  const p = state.player;
+  const u = state.upgrades;
+  const h = state.hint;
+  let candidate = null;
+
+  if (u.grillLit && !u.grillExpanded && p.carryingTimber) {
+    const ez = CONFIG.grillExpandZone;
+    if (hypot2(p.x, p.y, ez.x, ez.y) > ez.r + 6) {
+      candidate = {
+        kind: "timber_install",
+        x: ez.x,
+        y: ez.y,
+        delay: CONFIG.softHintTimberDelay,
+      };
+    }
+  } else if (
+    u.dockRepaired &&
+    !u.grillExpanded &&
+    state.boat.phase === "docked" &&
+    state.boat.timberAvailable > 0 &&
+    !p.carryingTimber
+  ) {
+    const tz = CONFIG.timberPickupZone;
+    if (hypot2(p.x, p.y, tz.x, tz.y) > tz.r + 6) {
+      candidate = {
+        kind: "timber_pickup",
+        x: tz.x,
+        y: tz.y,
+        delay: CONFIG.softHintUpgradeDelay,
+      };
+    }
+  } else {
+    let pad = null;
+    let rem = 0;
+    let kind = null;
+    if (!u.basketUpgraded) {
+      pad = CONFIG.basketPad;
+      rem = CONFIG.basketUpgradeCost - u.basketPaid;
+      kind = "basket_pad";
+    } else if (!u.grillLit) {
+      pad = CONFIG.grillPad;
+      rem = CONFIG.grillUnlockCost - u.grillPaid;
+      kind = "grill_pad";
+    } else if (!u.fishermanHired) {
+      pad = CONFIG.fishermanPad;
+      rem = CONFIG.fishermanHireCost - u.fishermanPaid;
+      kind = "fisherman_pad";
+    } else if (!u.dockRepaired) {
+      pad = CONFIG.dockPad;
+      rem = CONFIG.dockRepairCost - u.dockPaid;
+      kind = "dock_pad";
+    }
+    if (pad && rem > 0 && p.cash >= rem && !inPad(p.x, p.y, pad)) {
+      candidate = {
+        kind,
+        x: pad.x,
+        y: pad.y,
+        delay: CONFIG.softHintUpgradeDelay,
+      };
+    }
+  }
+
+  if (!candidate) {
+    h.kind = null;
+    h.idleTimer = 0;
+    h.active = false;
+    h.alpha = Math.max(0, h.alpha - dt * 4.0);
+    return;
+  }
+
+  if (h.kind !== candidate.kind) {
+    h.kind = candidate.kind;
+    h.idleTimer = 0;
+    h.active = false;
+  }
+  h.targetX = candidate.x;
+  h.targetY = candidate.y;
+  h.idleTimer += dt;
+
+  if (h.idleTimer >= candidate.delay) {
+    h.active = true;
+    h.alpha = Math.min(1, h.alpha + dt * 2.5);
+    if (!state.telemetry.softHintsShown.includes(h.kind)) {
+      state.telemetry.softHintsShown.push(h.kind);
+    }
+  } else {
+    h.active = false;
+    h.alpha = Math.max(0, h.alpha - dt * 4.0);
+  }
+}
+
+  // --- audio.mjs ---
+
+// Procedural WebAudio synthesizer (zero external audio files, instant load, mute-safe).
+function createSoundEngine() {
+  let ctx = null;
+  let muted = false;
+
+  function ensureContext() {
+    if (muted) return null;
+    const AudioCtx = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!ctx) {
+      ctx = new AudioCtx();
+    }
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function tone(freq, endFreq, duration, type = "sine", gainPeak = 0.08, delay = 0) {
+    const ac = ensureContext();
+    if (!ac) return;
+    const t0 = ac.currentTime + delay;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (endFreq !== freq) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), t0 + duration);
+    }
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(gainPeak, t0 + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(t0);
+    osc.stop(t0 + duration + 0.02);
+  }
+
+  function play(event) {
+    if (muted) return;
+    switch (event) {
+      case "catch":
+        tone(420, 760, 0.09, "sine", 0.08);
+        break;
+      case "rim_bounce":
+        tone(220, 145, 0.11, "triangle", 0.07);
+        break;
+      case "unload_raw":
+        tone(340, 480, 0.07, "triangle", 0.06);
+        break;
+      case "unload_cooked":
+        tone(520, 880, 0.11, "triangle", 0.09);
+        break;
+      case "cash_pickup":
+        tone(780, 1040, 0.08, "sine", 0.08, 0);
+        tone(1040, 1320, 0.10, "sine", 0.07, 0.045);
+        break;
+      case "coin_tick":
+        tone(660, 820, 0.055, "sine", 0.06);
+        break;
+      case "upgrade":
+        tone(440, 660, 0.11, "triangle", 0.09, 0);
+        tone(660, 990, 0.16, "triangle", 0.09, 0.08);
+        break;
+      case "grill_ignite":
+        tone(260, 520, 0.14, "sawtooth", 0.06, 0);
+        tone(520, 780, 0.18, "triangle", 0.08, 0.09);
+        break;
+      case "grill_feed":
+        tone(310, 430, 0.09, "triangle", 0.07);
+        break;
+      case "skewer_ready":
+        tone(587, 880, 0.13, "sine", 0.08);
+        break;
+      case "pickup_skewer":
+        tone(640, 960, 0.09, "sine", 0.08);
+        break;
+      case "fisherman_hire":
+        tone(392, 523, 0.10, "triangle", 0.08, 0);
+        tone(523, 659, 0.12, "triangle", 0.08, 0.08);
+        tone(659, 784, 0.16, "sine", 0.09, 0.16);
+        break;
+      case "crate_drop":
+        tone(290, 410, 0.07, "sine", 0.035);
+        break;
+      case "crate_pickup":
+        tone(480, 720, 0.08, "sine", 0.07);
+        break;
+      case "dock_repair":
+        tone(210, 140, 0.12, "triangle", 0.09, 0);
+        tone(440, 587, 0.11, "triangle", 0.08, 0.09);
+        tone(587, 880, 0.16, "triangle", 0.09, 0.17);
+        break;
+      case "boat_arrive":
+        tone(587, 880, 0.18, "sine", 0.08);
+        break;
+      case "boat_load":
+        tone(440, 660, 0.09, "triangle", 0.075);
+        break;
+      case "boat_depart":
+        tone(165, 155, 0.36, "sawtooth", 0.06, 0);
+        tone(523, 659, 0.12, "triangle", 0.08, 0.10);
+        tone(659, 784, 0.14, "triangle", 0.08, 0.22);
+        tone(784, 1046, 0.22, "sine", 0.09, 0.34);
+        break;
+      case "timber_pickup":
+        tone(240, 320, 0.08, "triangle", 0.08, 0);
+        tone(520, 740, 0.12, "sine", 0.075, 0.07);
+        break;
+      case "grill_expand":
+        tone(180, 110, 0.09, "triangle", 0.09, 0);
+        tone(220, 130, 0.09, "triangle", 0.09, 0.10);
+        tone(440, 660, 0.14, "sawtooth", 0.055, 0.20);
+        tone(660, 990, 0.22, "triangle", 0.09, 0.28);
+        break;
+      default:
+        break;
+    }
+  }
+
+  return {
+    unlock: ensureContext,
+    play,
+    isMuted: () => muted,
+    setMuted(next) {
+      muted = Boolean(next);
+    },
+  };
+}
+
+  // --- render.mjs ---
+
+const PALETTE = {
+  deepSea: "#17546E",
+  shoalWater: "#359BB0",
+  shoalLight: "#6ED0DF",
+  foam: "#E7F8F8",
+  wetSand: "#D7C098",
+  drySand: "#EFE2C6",
+  pathSand: "#E4D1AA",
+  timber: "#8B6746",
+  timberDark: "#5D422A",
+  slatePad: "#2B3D4B",
+  slateRim: "#90B4CE",
+  coinGold: "#F5BE41",
+  coinRim: "#A87412",
+  rawBody: "#21659E",
+  rawBelly: "#A4DCFA",
+  rawTail: "#EE6B4B",
+  cookedBody: "#D6731E",
+  cookedGlaze: "#F6BE4F",
+  bamboo: "#E6D29E",
+  billGreen: "#2EA457",
+  billLight: "#C7F4D4",
+  billMedallion: "#E3FBEA",
+  billDark: "#185E32",
+  stone: "#6E767C",
+  stoneDark: "#454C52",
+  ember: "#F25C2A",
+  ink: "#1E2A32",
+};
+
+function clamp(v, min, max) {
+  return v < min ? min : v > max ? max : v;
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+function computeCamera(state, viewW, viewH) {
+  const isPortrait = viewW < viewH * 0.92;
+  // Portrait frames West Shoal front_arc and East Buyer together; Landscape zooms ~1.25x for crisp feel.
+  const scale = isPortrait ? viewW / 475 : viewH / 455;
+  const p = state.player;
+
+  let camX;
+  let camY;
+  if (isPortrait) {
+    camX = clamp(32 + p.x * 0.22, -30, 65);
+    // Bias south at spawn so distant berth (-395) starts off-screen on tall 390x844 phones,
+    // and smoothly enters view when walking up to the Grill (-116..-176) and Dock (-366).
+    camY = clamp(150 + (p.y - 42) * 1.15, -210, 165);
+  } else {
+    camX = clamp(6 + p.x * 0.28, -80, 80);
+    camY = clamp(16 + (p.y - 42) * 1.45, -320, 95);
+  }
+
+  return {
+    isPortrait,
+    scale,
+    camX,
+    camY,
+    screenToWorld(sx, sy) {
+      return {
+        x: (sx - viewW * 0.5) / scale + camX,
+        y: (sy - viewH * 0.5) / scale + camY,
+      };
+    },
+  };
+}
+function renderWorld(ctx, state, viewW, viewH, uiState = {}) {
+  const cam = computeCamera(state, viewW, viewH);
+  ctx.save();
+
+  // 1. Deep sea backdrop
+  ctx.fillStyle = PALETTE.deepSea;
+  ctx.fillRect(0, 0, viewW, viewH);
+
+  ctx.save();
+  ctx.translate(viewW * 0.5, viewH * 0.5);
+  ctx.scale(cam.scale, cam.scale);
+  ctx.translate(-cam.camX, -cam.camY);
+
+  drawIslandAndShoal(ctx, state);
+  drawDockAndBoat(ctx, state);
+  drawPaymentPads(ctx, state);
+  drawGrillStation(ctx, state);
+  drawFishStall(ctx, state);
+  drawFishermanStation(ctx, state);
+  drawShoalSchools(ctx, state);
+  drawCashMat(ctx, state);
+  drawInputTargetCue(ctx, state, uiState, cam);
+  drawSoftHintCompass(ctx, state);
+  drawPlayer(ctx, state);
+  drawFlightsAndBounces(ctx, state);
+
+  ctx.restore();
+
+  // Minimal non-intrusive HUD: coin counter top-right + virtual joystick ring on touch
+  drawMinimalHud(ctx, state, viewW, viewH, uiState);
+
+  ctx.restore();
+  return cam;
+}
+
+function drawIslandAndShoal(ctx, state) {
+  const t = state.time;
+
+  // Shallow turquoise shoal crescent on the West (wraps all 3 fish arcs)
+  ctx.fillStyle = PALETTE.shoalWater;
+  ctx.beginPath();
+  ctx.ellipse(-108, 32, 200, 286, -0.04, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Subtle caustic water rings inside the shoal
+  ctx.strokeStyle = "rgba(182, 244, 252, 0.24)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i += 1) {
+    const pulse = ((t * 0.35 + i * 0.33) % 1);
+    ctx.beginPath();
+    ctx.ellipse(-168, 34 + (i - 1) * 92, 30 + pulse * 32, 50 + pulse * 40, 0.15, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Concave-west shoreline foam rim: westernmost edge stays strictly >= CONFIG.shorelineFoamWestX (-86)
+  // so every swimming fish in front_arc / nw_arc / sw_arc remains 100% in shallow turquoise water.
+  const foamX = CONFIG.shorelineFoamWestX;
+  ctx.fillStyle = PALETTE.foam;
+  ctx.beginPath();
+  ctx.moveTo(-78, -225);
+  ctx.bezierCurveTo(-10, -278, 175, -252, 238, -110);
+  ctx.bezierCurveTo(278, -8, 272, 152, 194, 212);
+  ctx.bezierCurveTo(96, 260, -34, 242, -68, 172);
+  ctx.bezierCurveTo(foamX, 112, foamX + 8, 72, foamX + 4, 34);
+  ctx.bezierCurveTo(foamX, -12, foamX - 2, -64, -78, -128);
+  ctx.bezierCurveTo(-84, -166, -84, -198, -78, -225);
+  ctx.closePath();
+  ctx.fill();
+
+  // Wet tidal sand rim (inset east of foam)
+  ctx.fillStyle = PALETTE.wetSand;
+  ctx.beginPath();
+  ctx.moveTo(-68, -214);
+  ctx.bezierCurveTo(-8, -264, 166, -238, 226, -104);
+  ctx.bezierCurveTo(264, -8, 258, 144, 184, 200);
+  ctx.bezierCurveTo(92, 246, -28, 228, -58, 164);
+  ctx.bezierCurveTo(-76, 108, -68, 72, -72, 34);
+  ctx.bezierCurveTo(-76, -12, -78, -62, -68, -124);
+  ctx.bezierCurveTo(-74, -162, -74, -192, -68, -214);
+  ctx.closePath();
+  ctx.fill();
+
+  // Main dry sandbar island
+  ctx.fillStyle = PALETTE.drySand;
+  ctx.beginPath();
+  ctx.moveTo(-58, -204);
+  ctx.bezierCurveTo(-4, -248, 156, -224, 214, -98);
+  ctx.bezierCurveTo(250, -8, 244, 134, 172, 188);
+  ctx.bezierCurveTo(86, 232, -20, 214, -48, 154);
+  ctx.bezierCurveTo(-64, 104, -58, 70, -62, 34);
+  ctx.bezierCurveTo(-66, -12, -68, -60, -58, -120);
+  ctx.bezierCurveTo(-64, -156, -64, -184, -58, -204);
+  ctx.closePath();
+  ctx.fill();
+
+  // Continuous, organically joined sandy footpath connecting shoal entry, stall, grill, and basket pad
+  ctx.save();
+  ctx.strokeStyle = PALETTE.pathSand;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  // Main direct Shoal <-> Stall causeway
+  ctx.lineWidth = 30;
+  ctx.beginPath();
+  ctx.moveTo(-64, 46);
+  ctx.lineTo(CONFIG.stallUnloadZone.x, CONFIG.stallUnloadZone.y);
+  ctx.stroke();
+
+  // En-route Shore Crate -> Grill Feed -> east of Hearth -> Grill Pickup Y-junction
+  ctx.lineWidth = 22;
+  ctx.beginPath();
+  ctx.moveTo(-58, 44);
+  ctx.quadraticCurveTo(-40, 14, CONFIG.shoreCratePickupZone.x, CONFIG.shoreCratePickupZone.y);
+  ctx.lineTo(CONFIG.grillFeedZone.x, CONFIG.grillFeedZone.y);
+  ctx.quadraticCurveTo(-2, -104, CONFIG.grillPickupZone.x, CONFIG.grillPickupZone.y);
+  ctx.stroke();
+
+  // Clear Decision Y-Junction leaving Grill Pickup Zone:
+  // 1) Straight North onto Pier Apron (+34, -236)
+  ctx.lineWidth = 24;
+  ctx.beginPath();
+  ctx.moveTo(CONFIG.grillPickupZone.x, CONFIG.grillPickupZone.y);
+  ctx.lineTo(CONFIG.emptyBerth.x, CONFIG.pierStartY);
+  ctx.stroke();
+
+  // 2) Southeast Branch straight toward Fish Stall Unload Zone (+140, +46)
+  ctx.lineWidth = 22;
+  ctx.beginPath();
+  ctx.moveTo(CONFIG.grillPickupZone.x, CONFIG.grillPickupZone.y);
+  ctx.lineTo(CONFIG.stallUnloadZone.x - 4, CONFIG.stallUnloadZone.y - 6);
+  ctx.stroke();
+
+  // Short spur from Stall Unload Zone up through Basket Upgrade Pad into Fisherman Hire alcove
+  ctx.lineWidth = 18;
+  ctx.beginPath();
+  ctx.moveTo(CONFIG.stallUnloadZone.x, CONFIG.stallUnloadZone.y - 12);
+  ctx.lineTo(CONFIG.basketPad.x, CONFIG.basketPad.y + 8);
+  ctx.lineTo(CONFIG.fishermanPad.x, CONFIG.fishermanPad.y);
+  ctx.stroke();
+
+  // Subtle embedded sand chevrons on the SE stall branch so players at Grill Pickup see where it leads
+  const seAngle = Math.atan2(
+    CONFIG.stallUnloadZone.y - CONFIG.grillPickupZone.y,
+    CONFIG.stallUnloadZone.x - CONFIG.grillPickupZone.x
+  );
+  drawArrowChevron(ctx, 64, -90, seAngle);
+  drawArrowChevron(ctx, 86, -50, seAngle);
+  ctx.restore();
+}
+
+function drawDockAndBoat(ctx, state) {
+  const bx = CONFIG.emptyBerth.x;
+  const by = CONFIG.emptyBerth.y;
+  const startY = CONFIG.pierStartY;
+  const repaired = state.upgrades.dockRepaired;
+
+  if (!repaired) {
+    // Weathered broken planks along straight x=bx axis with a mid-gap and crossed barrier posts
+    ctx.strokeStyle = "#4A3623";
+    ctx.lineWidth = 26;
+    ctx.lineCap = "butt";
+    ctx.beginPath();
+    ctx.moveTo(bx, startY + 2);
+    ctx.lineTo(bx, startY - 46);
+    ctx.moveTo(bx, startY - 76);
+    ctx.lineTo(bx, by + 40);
+    ctx.stroke();
+
+    // Weathered flared shore apron at pier mouth
+    roundRect(ctx, bx - 28, startY - 14, 56, 18, 4, "#7A5D41", PALETTE.timberDark, 1.8);
+
+    for (let i = 0; i < 8; i += 1) {
+      if (i === 3 || i === 4) continue;
+      const t = i / 7;
+      const py = lerp(startY - 22, by + 44, t);
+      ctx.fillStyle = "#76593E";
+      ctx.fillRect(bx - 16, py - 4, 32, 8);
+    }
+
+    // Crossed wooden barrier posts sealing broken pier entrance
+    ctx.strokeStyle = PALETTE.timberDark;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(bx - 18, startY - 4);
+    ctx.lineTo(bx + 18, startY - 16);
+    ctx.moveTo(bx - 18, startY - 16);
+    ctx.lineTo(bx + 18, startY - 4);
+    ctx.stroke();
+
+    // Weathered pier head platform
+    roundRect(ctx, bx - 44, by - 12, 88, 52, 6, "#7A5D41", PALETTE.timberDark, 2);
+  } else {
+    // Straight sturdy repaired timber bridge along x=bx & flared shore apron
+    ctx.strokeStyle = PALETTE.timberDark;
+    ctx.lineWidth = 34;
+    ctx.lineCap = "butt";
+    ctx.beginPath();
+    ctx.moveTo(bx, startY + 4);
+    ctx.lineTo(bx, by + 40);
+    ctx.stroke();
+
+    roundRect(ctx, bx - 28, startY - 16, 56, 20, 4, PALETTE.timber, PALETTE.timberDark, 2);
+
+    for (let i = 0; i < 9; i += 1) {
+      const t = i / 8;
+      const py = lerp(startY - 22, by + 44, t);
+      ctx.fillStyle = PALETTE.timber;
+      ctx.fillRect(bx - 18, py - 4.5, 36, 8.5);
+    }
+
+    roundRect(ctx, bx - 44, by - 12, 88, 52, 6, PALETTE.timber, PALETTE.timberDark, 2);
+
+    // Warm glowing pier lanterns on south deck corners
+    const glow = 0.55 + Math.sin(state.time * 4.0) * 0.15;
+    for (const lx of [bx - 36, bx + 36]) {
+      const ly = by + 34;
+      ctx.fillStyle = `rgba(245, 190, 65, ${(0.24 + glow * 0.2).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = PALETTE.coinGold;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Walkable Timber Supply Pickup Zone on the pier head
+    const tz = CONFIG.timberPickupZone;
+    const hasTimber = state.boat.phase === "docked" && state.boat.timberAvailable > 0 && !state.player.carryingTimber;
+    ctx.fillStyle = hasTimber ? "rgba(230, 156, 56, 0.30)" : "rgba(43, 61, 75, 0.20)";
+    ctx.strokeStyle = hasTimber ? PALETTE.coinGold : "rgba(255, 255, 255, 0.45)";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(tz.x, tz.y, tz.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.save();
+    ctx.globalAlpha = 0.58;
+    drawTimberBundleIcon(ctx, tz.x, tz.y + 5, 0.72);
+    ctx.restore();
+    drawArrowChevron(ctx, tz.x, tz.y - 14, Math.PI * 0.5);
+  }
+
+  // Mooring bollards
+  ctx.fillStyle = PALETTE.timberDark;
+  ctx.beginPath();
+  ctx.arc(bx - 34, by - 4, 5, 0, Math.PI * 2);
+  ctx.arc(bx + 34, by - 4, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  const b = state.boat;
+  if (!repaired) {
+    // Dashed mooring silhouette when dock is unrepaired
+    const bob = Math.sin(state.time * 1.6) * 2;
+    ctx.save();
+    ctx.translate(bx, by - 46 + bob);
+    ctx.setLineDash([7, 6]);
+    ctx.strokeStyle = "rgba(231, 248, 248, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-42, 0);
+    ctx.quadraticCurveTo(-22, -20, 46, -12);
+    ctx.lineTo(46, 12);
+    ctx.quadraticCurveTo(-22, 20, -42, 0);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    return;
+  }
+
+  // Compute Timber Supply Boat vertical berth position
+  let boatY = by - 46 + Math.sin(state.time * 2.1) * 2.2;
+  let wakeAlpha = 0;
+  let wakeScale = 0;
+  if (b.phase === "arriving") {
+    const t = clamp(b.phaseTimer / CONFIG.boatArriveDuration, 0, 1);
+    const easeOut = 1 - Math.pow(1 - t, 3);
+    boatY = lerp(by - 170, by - 46, easeOut);
+    wakeAlpha = (1 - t) * 0.55;
+    wakeScale = 0.7;
+  }
+
+  // Mooring lines when docked
+  if (b.phase === "docked") {
+    ctx.strokeStyle = "#E5D3B3";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(bx - 34, by - 4);
+    ctx.lineTo(bx - 32, boatY + 12);
+    ctx.moveTo(bx + 34, by - 4);
+    ctx.lineTo(bx + 36, boatY + 12);
+    ctx.stroke();
+  }
+
+  // Boat wake foam behind stern while arriving
+  if (wakeAlpha > 0.02) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(231, 248, 248, ${wakeAlpha.toFixed(2)})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(bx - 16 * wakeScale, boatY + 18);
+    ctx.lineTo(bx, boatY + 46 + 22 * wakeScale);
+    ctx.lineTo(bx + 16 * wakeScale, boatY + 18);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Detailed 2.5D coastal Timber Supply Boat hull
+  ctx.save();
+  ctx.translate(bx, boatY);
+
+  // Water shadow under hull
+  ctx.fillStyle = "rgba(8, 34, 48, 0.28)";
+  ctx.beginPath();
+  ctx.moveTo(-48, 5);
+  ctx.quadraticCurveTo(-24, -18, 48, -10);
+  ctx.lineTo(48, 20);
+  ctx.quadraticCurveTo(-24, 28, -48, 5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Outer gunwale wood hull
+  ctx.fillStyle = "#8C582B";
+  ctx.strokeStyle = "#4A2C13";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-46, 0);
+  ctx.quadraticCurveTo(-24, -22, 46, -14);
+  ctx.lineTo(46, 14);
+  ctx.quadraticCurveTo(-24, 22, -46, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Warm cream inner deck
+  ctx.fillStyle = "#F0E0C0";
+  ctx.beginPath();
+  ctx.moveTo(-38, 0);
+  ctx.quadraticCurveTo(-20, -16, 40, -10);
+  ctx.lineTo(40, 10);
+  ctx.quadraticCurveTo(-20, 16, -38, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // Harbor navy bow trim stripe
+  ctx.fillStyle = "#1E517B";
+  ctx.beginPath();
+  ctx.moveTo(-42, 0);
+  ctx.quadraticCurveTo(-30, -10, -22, -12);
+  ctx.lineTo(-22, 12);
+  ctx.quadraticCurveTo(-30, 10, -42, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // Stern wheelhouse cabin
+  roundRect(ctx, 20, -10, 18, 20, 3, "#FFFFFF", "#214A6B", 1.8);
+  roundRect(ctx, 23, -7, 10, 14, 2, "#359BB0", "#1E2A32", 1.2);
+  roundRect(ctx, 35, -5, 4, 10, 1.5, "#C95238", "#4A2C13", 1);
+
+  // Midship deck bed holding included welcome timber bundle
+  roundRect(ctx, -22, -11, 38, 22, 3, "#CBB188", PALETTE.timberDark, 1.4);
+  if (b.timberAvailable > 0) {
+    drawTimberBundleIcon(ctx, -3, 0, 1.05);
+  }
+  ctx.restore();
+
+  // Floating Supply Boat Plaque when docked (free welcome bundle included with dock repair)
+  if (b.phase === "docked") {
+    const px = bx;
+    const py = boatY - 40;
+    if (b.timberAvailable > 0) {
+      roundRect(ctx, px - 42, py - 15, 84, 28, 8, "#FFFDF7", PALETTE.coinGold, 2.0);
+      drawTimberBundleIcon(ctx, px - 14, py - 1, 0.78);
+      ctx.fillStyle = PALETTE.ink;
+      ctx.font = "800 13px ui-rounded, system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText("×1", px + 8, py);
+    } else {
+      roundRect(ctx, px - 22, py - 13, 44, 24, 8, "rgba(255, 253, 247, 0.86)", PALETTE.timberDark, 1.5);
+      ctx.fillStyle = "#2E7D6B";
+      ctx.font = "800 13px ui-rounded, system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("✓", px, py - 1);
+    }
+  }
+}
+
+function drawShoalSchools(ctx, state) {
+  // Subtle curved fin-trail guide arcs in the water
+  ctx.save();
+  for (const school of SCHOOL_DEFS) {
+    ctx.strokeStyle = "rgba(231, 248, 248, 0.30)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 7]);
+    ctx.beginPath();
+    school.slots.forEach((s, idx) => {
+      if (idx === 0) ctx.moveTo(s.x, s.y);
+      else ctx.lineTo(s.x, s.y);
+    });
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  for (const slot of state.shoal.slots) {
+    if (!slot.alive) {
+      // Subtle respawn bubble ring (5s recovery)
+      const ratio = 1 - slot.respawnRemaining / CONFIG.fishRespawnSeconds;
+      ctx.strokeStyle = "rgba(231, 248, 248, 0.34)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(slot.baseX, slot.baseY, 8, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ratio);
+      ctx.stroke();
+      continue;
+    }
+
+    const pos = fishLivePosition(slot, state.time);
+    const swimOffset = slot.swimInTimer > 0 ? -(slot.swimInTimer / 0.45) * 42 : 0;
+    const fx = pos.x + swimOffset;
+    const fy = pos.y;
+    const tailWag = Math.sin(state.time * 8.5 + slot.phase) * 0.12;
+
+    // Soft underwater shadow + surface ripple exclusively on live fish
+    ctx.fillStyle = "rgba(12, 48, 66, 0.24)";
+    ctx.beginPath();
+    ctx.ellipse(fx + 2, fy + 5, 11.5, 5.2, pos.heading, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(231, 248, 248, 0.44)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(fx, fy, 15, 9, pos.heading, 0, Math.PI * 2);
+    ctx.stroke();
+
+    drawRawFishIcon(ctx, fx, fy, pos.heading + tailWag, 1.0);
+  }
+  ctx.restore();
+}
+
+function drawPaymentPads(ctx, state) {
+  const p = state.player;
+  if (!state.upgrades.basketUpgraded) {
+    const rem = CONFIG.basketUpgradeCost - state.upgrades.basketPaid;
+    const ratio = state.upgrades.basketPaid / CONFIG.basketUpgradeCost;
+    const active = inPad(p.x, p.y, CONFIG.basketPad);
+    drawCoinPad(ctx, state.time, CONFIG.basketPad, rem, ratio, "basket", active, p.cash > 0);
+  } else if (!state.upgrades.grillLit) {
+    const rem = CONFIG.grillUnlockCost - state.upgrades.grillPaid;
+    const ratio = state.upgrades.grillPaid / CONFIG.grillUnlockCost;
+    const active = inPad(p.x, p.y, CONFIG.grillPad);
+    drawCoinPad(ctx, state.time, CONFIG.grillPad, rem, ratio, "flame", active, p.cash > 0);
+  } else if (!state.upgrades.fishermanHired) {
+    const rem = CONFIG.fishermanHireCost - state.upgrades.fishermanPaid;
+    const ratio = state.upgrades.fishermanPaid / CONFIG.fishermanHireCost;
+    const active = inPad(p.x, p.y, CONFIG.fishermanPad);
+    drawCoinPad(ctx, state.time, CONFIG.fishermanPad, rem, ratio, "fisherman", active, p.cash > 0);
+  } else if (!state.upgrades.dockRepaired) {
+    const rem = CONFIG.dockRepairCost - state.upgrades.dockPaid;
+    const ratio = state.upgrades.dockPaid / CONFIG.dockRepairCost;
+    const active = inPad(p.x, p.y, CONFIG.dockPad);
+    drawCoinPad(ctx, state.time, CONFIG.dockPad, rem, ratio, "dock", active, p.cash > 0);
+  }
+}
+
+function drawCoinPad(ctx, time, pad, remaining, progress, iconKind, isPlayerInside, hasCash) {
+  const x = pad.x - pad.halfW;
+  const y = pad.y - pad.halfH;
+  const w = pad.halfW * 2;
+  const h = pad.halfH * 2;
+  const pulse = hasCash ? 0.5 + 0.5 * Math.sin(time * 5.0) : 0;
+
+  // Translucent walkable ground stepping zone (clearly a floor pad to step INTO, not a solid box)
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 11);
+  ctx.fillStyle = isPlayerInside
+    ? "rgba(43, 155, 88, 0.34)"
+    : hasCash
+      ? `rgba(43, 61, 75, ${(0.22 + pulse * 0.12).toFixed(2)})`
+      : "rgba(43, 61, 75, 0.18)";
+  ctx.fill();
+
+  // Fill progress bar across the floor pad
+  if (progress > 0) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x + 2, y + 2, (w - 4) * clamp(progress, 0, 1), h - 4, 9);
+    ctx.fillStyle = "rgba(43, 155, 88, 0.46)";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Crisp dashed floor border that lights up gold on contact or gently invites stepping in when holding cash
+  ctx.setLineDash(isPlayerInside ? [] : [6, 4]);
+  ctx.strokeStyle = isPlayerInside
+    ? PALETTE.coinGold
+    : hasCash
+      ? `rgba(245, 190, 65, ${(0.55 + pulse * 0.4).toFixed(2)})`
+      : "rgba(43, 61, 75, 0.55)";
+  ctx.lineWidth = isPlayerInside ? 3 : 2.2;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 11);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Compact dark badge pill centered inside the walkable floor zone for crisp icon + remaining count
+  const isThreeDigits = remaining >= 100;
+  const badgeW = isThreeDigits ? 78 : 68;
+  const badgeH = 28;
+  const iconShift = isThreeDigits ? -4 : 0;
+  roundRect(
+    ctx,
+    pad.x - badgeW * 0.5,
+    pad.y - badgeH * 0.5,
+    badgeW,
+    badgeH,
+    8,
+    "rgba(30, 42, 50, 0.86)",
+    isPlayerInside ? PALETTE.coinGold : "rgba(255, 255, 255, 0.28)",
+    1.5
+  );
+
+  // Pictorial upgrade icon on left (zero text labels needed)
+  if (iconKind === "basket") {
+    roundRect(ctx, pad.x - 28 + iconShift, pad.y - 10, 14, 9, 2, "#D29B52", "#6A4721", 1.2);
+    roundRect(ctx, pad.x - 26 + iconShift, pad.y, 10, 8, 2, "#BC843F", "#6A4721", 1.2);
+  } else if (iconKind === "flame") {
+    ctx.fillStyle = PALETTE.ember;
+    ctx.beginPath();
+    ctx.moveTo(pad.x - 22 + iconShift, pad.y - 10);
+    ctx.quadraticCurveTo(pad.x - 14 + iconShift, pad.y - 1, pad.x - 18 + iconShift, pad.y + 8);
+    ctx.quadraticCurveTo(pad.x - 28 + iconShift, pad.y + 8, pad.x - 27 + iconShift, pad.y - 1);
+    ctx.closePath();
+    ctx.fill();
+  } else if (iconKind === "fisherman") {
+    // Mini teal-cap fisherman + hand net
+    ctx.fillStyle = "#2E7D6B";
+    ctx.beginPath();
+    ctx.arc(pad.x - 22 + iconShift, pad.y + 3, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#87CEEB";
+    ctx.beginPath();
+    ctx.arc(pad.x - 22 + iconShift, pad.y - 4, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#E5D3B3";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(pad.x - 16 + iconShift, pad.y + 5);
+    ctx.lineTo(pad.x - 13 + iconShift, pad.y - 7);
+    ctx.stroke();
+  } else {
+    // Mini pier deck + timber bundle preview icon
+    ctx.fillStyle = PALETTE.timber;
+    ctx.fillRect(pad.x - 29 + iconShift, pad.y + 4, 15, 3.5);
+    drawTimberBundleIcon(ctx, pad.x - 21 + iconShift, pad.y - 2, 0.54);
+  }
+
+  // Dollar bill glyph + crisp remaining count
+  drawDollarBill(ctx, pad.x - 1 + iconShift, pad.y, 0.72, 1);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "700 14px ui-rounded, system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(String(remaining), pad.x + 11 + iconShift, pad.y + 1);
+  ctx.restore();
+}
+
+function drawGrillStation(ctx, state) {
+  const gx = CONFIG.grillCenter.x;
+  const gy = CONFIG.grillCenter.y;
+  const rx = CONFIG.grillRawRack.x;
+  const ry = CONFIG.grillRawRack.y;
+  const px = CONFIG.grillCookedPlatter.x;
+  const py = CONFIG.grillCookedPlatter.y;
+  const lit = state.upgrades.grillLit;
+  const g = state.grill;
+
+  // --- SOUTH WALKABLE ZONES (y = -116, staggered clearly south of hardware so 2-tier basket never blocks platters) ---
+  if (lit) {
+    // South-West Feed Zone: crisp monochrome etched stencil ONLY (never full-color fish)
+    const fz = CONFIG.grillFeedZone;
+    const rackFree = CONFIG.grillMaxRawQueue - g.rawQueue;
+    const batchTake = Math.min(CONFIG.grillBatchSize, state.player.rawCount, rackFree);
+    const feedActive = g.inFeedZone && batchTake > 0;
+    ctx.fillStyle = feedActive ? "rgba(245, 190, 65, 0.28)" : "rgba(43, 61, 75, 0.16)";
+    ctx.strokeStyle = feedActive ? PALETTE.coinGold : "rgba(43, 61, 75, 0.56)";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(fz.x, fz.y, fz.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Single bold monochrome slate-charcoal etched fish outline + upward arrow pointing to Hearth
+    drawFishStencil(ctx, fz.x - 2, fz.y + 3, 0, 0.88);
+    drawArrowChevron(ctx, fz.x + 12, fz.y - 13, -Math.PI * 0.42);
+
+    // Inter-batch cadence ring while player remains inside feed zone and can actually feed
+    if (feedActive) {
+      const denom =
+        g.fedInCurrentVisit === 0
+          ? Math.max(CONFIG.grillFirstFeedDelay, CONFIG.grillMinFeedCooldown)
+          : g.fedInCurrentVisit === 1
+            ? CONFIG.grillSecondFeedInterval
+            : CONFIG.grillRepeatFeedInterval;
+      const ratio = clamp(1 - g.feedTimer / denom, 0, 1);
+      ctx.strokeStyle = PALETTE.ember;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(fz.x, fz.y, fz.r - 3, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ratio);
+      ctx.stroke();
+    }
+
+    // East Skewer Pickup Zone (Decision Y-junction facing north pier & SE stall)
+    const pz = CONFIG.grillPickupZone;
+    const hasSkewers = g.cookedReady > 0;
+    ctx.fillStyle = hasSkewers ? "rgba(214, 115, 30, 0.24)" : "rgba(43, 61, 75, 0.14)";
+    ctx.strokeStyle = hasSkewers ? PALETTE.cookedBody : "rgba(43, 61, 75, 0.52)";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(pz.x, pz.y, pz.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    drawSkewerOutline(ctx, pz.x + 2, pz.y + 4, 0.76);
+    drawArrowChevron(ctx, pz.x - 14, pz.y - 4, 0.25);
+  }
+
+  // --- NORTH HARDWARE ROW (y = -176..-184) ---
+  // 1. West 8-fish raw input rack (4 pairs)
+  if (lit) {
+    const rackFullSignal = g.inFeedZone && state.player.rawCount > 0 && g.rawQueue >= CONFIG.grillMaxRawQueue;
+    ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
+    ctx.beginPath();
+    ctx.roundRect(rx - 14, ry - 15, 28, 40, 5);
+    ctx.fill();
+    roundRect(
+      ctx,
+      rx - 14,
+      ry - 19,
+      28,
+      38,
+      5,
+      "#CBB188",
+      rackFullSignal ? PALETTE.ember : PALETTE.timberDark,
+      rackFullSignal ? 2.2 : 1.6
+    );
+    for (let i = 0; i < CONFIG.grillMaxRawQueue; i += 1) {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const sx = rx - 6.5 + col * 13;
+      const sy = ry - 12 + row * 8.2;
+      if (i < g.rawQueue) {
+        drawRawFishIcon(ctx, sx, sy, 0, 0.42);
+      } else {
+        ctx.fillStyle = "rgba(93, 66, 42, 0.24)";
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 4.2, 2.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // 3. North 8-slot cooked output platter (2 cols x 4 rows, north of hearth cluster)
+  if (lit) {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
+    ctx.beginPath();
+    ctx.roundRect(px - 24, py - 15, 48, 38, 5);
+    ctx.fill();
+    roundRect(ctx, px - 24, py - 19, 48, 38, 5, "#D9B98B", PALETTE.timberDark, 1.7);
+    for (let i = 0; i < CONFIG.grillMaxCookedTray; i += 1) {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const sx = px - 10.5 + col * 21;
+      const sy = py - 12 + row * 8.2;
+      if (i < g.cookedReady) {
+        drawCookedSkewerIcon(ctx, sx, sy, 0, 0.50);
+      } else {
+        drawSkewerOutline(ctx, sx, sy, 0.44);
+      }
+    }
+  }
+
+  // 2. Lane 2 (y=-158): tied canvas tarp before dock repair, unveiled wooden frame once dock repaired/carrying timber, OR full 2nd hearth
+  const l2x = CONFIG.grillLane2Center.x;
+  const l2y = CONFIG.grillLane2Center.y;
+  if (lit && !state.upgrades.grillExpanded) {
+    if (!state.upgrades.dockRepaired && !state.player.carryingTimber) {
+      drawLane2CanvasTarp(ctx, l2x, l2y);
+    } else {
+      const carrying = state.player.carryingTimber;
+      const expandRatio = clamp((g.expandProgress || 0) / CONFIG.grillExpandHoldSeconds, 0, 1);
+      const building = expandRatio > 0;
+      const pulse = carrying ? 0.55 + 0.45 * Math.sin(state.time * 6.0) : 0;
+
+      // Road-facing circular timber delivery mat (hugged between Lane 2 frame & x=+34 main road)
+      if (carrying) {
+        const ez = CONFIG.grillExpandZone;
+        ctx.save();
+        ctx.fillStyle = building ? "rgba(230, 156, 56, 0.34)" : "rgba(182, 128, 62, 0.18)";
+        ctx.strokeStyle = building ? "#E69C38" : `rgba(182, 128, 62, ${(0.55 + pulse * 0.35).toFixed(2)})`;
+        ctx.lineWidth = building ? 2.6 : 2.0;
+        ctx.beginPath();
+        ctx.arc(ez.x, ez.y, ez.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        drawArrowChevron(ctx, ez.x - 10, ez.y, Math.PI);
+        ctx.globalAlpha = 0.65;
+        drawTimberBundleIcon(ctx, ez.x + 5, ez.y, 0.62);
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      roundRect(
+        ctx,
+        l2x - 25,
+        l2y - 21,
+        50,
+        32,
+        8,
+        carrying ? "rgba(230, 156, 56, 0.24)" : "rgba(139, 103, 70, 0.12)",
+        carrying ? `rgba(230, 156, 56, ${pulse.toFixed(2)})` : "rgba(93, 66, 42, 0.52)",
+        carrying ? 2.4 : 1.6
+      );
+      ctx.setLineDash([]);
+
+      // Faint grate bars + centered timber bundle silhouette (never uses gold dashed coin-pad box)
+      ctx.strokeStyle = "rgba(93, 66, 42, 0.28)";
+      ctx.lineWidth = 1.4;
+      for (let x = -12; x <= 12; x += 6) {
+        ctx.beginPath();
+        ctx.moveTo(l2x + x, l2y - 14);
+        ctx.lineTo(l2x + x, l2y + 4);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = carrying ? 0.95 : 0.65;
+      drawTimberBundleIcon(ctx, l2x, l2y - 5, 0.72);
+      ctx.globalAlpha = 1;
+
+      // Circular build progress ring sweeping directly around the Lane 2 wooden frame
+      if (building) {
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.48)";
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(l2x, l2y - 5, 14.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = PALETTE.coinGold;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(l2x, l2y - 5, 14.5, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * expandRatio);
+        ctx.stroke();
+      } else if (carrying) {
+        const bob = Math.sin(state.time * 7.0) * 3;
+        ctx.strokeStyle = "#E69C38";
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(l2x - 6, l2y - 31 + bob);
+        ctx.lineTo(l2x, l2y - 25 + bob);
+        ctx.lineTo(l2x + 6, l2y - 31 + bob);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  } else if (lit && state.upgrades.grillExpanded) {
+    drawHearthUnit(ctx, state, l2x, l2y, g.lanes[1], true, 1 + g.expandAnim * 0.16);
+  }
+
+  // Lane 1 primary 2.5D Stone Hearth body (drawn south of Lane 2 for clean overlap)
+  drawHearthUnit(ctx, state, gx, gy, g.lanes[0], lit, 1);
+}
+
+function drawLane2CanvasTarp(ctx, cx, cy) {
+  ctx.save();
+  // Ground shadow
+  ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
+  ctx.beginPath();
+  ctx.roundRect(cx - 25, cy - 17, 50, 32, 7);
+  ctx.fill();
+
+  // Four corner wooden frame posts peeking cleanly beneath the canvas tarp
+  ctx.fillStyle = PALETTE.timberDark;
+  for (const [ox, oy] of [[-24, -20], [20, -20], [-24, 7], [20, 7]]) {
+    ctx.fillRect(cx + ox, cy + oy, 4, 4);
+  }
+
+  // Tied warm sailcloth canvas cover (foreshadowing without false interactive affordance)
+  roundRect(ctx, cx - 25, cy - 21, 50, 32, 7, "#E6DEC8", "#9C8D73", 1.7);
+
+  // Subtle fabric fold lines
+  ctx.strokeStyle = "rgba(139, 103, 70, 0.16)";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 18, cy - 16);
+  ctx.lineTo(cx - 4, cy + 5);
+  ctx.moveTo(cx + 4, cy - 17);
+  ctx.lineTo(cx + 18, cy + 3);
+  ctx.stroke();
+
+  // Crossed hemp lashing ropes & center tie knot
+  ctx.strokeStyle = PALETTE.timber;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(cx - 21, cy - 17);
+  ctx.lineTo(cx + 21, cy + 7);
+  ctx.moveTo(cx + 21, cy - 17);
+  ctx.lineTo(cx - 21, cy + 7);
+  ctx.stroke();
+
+  ctx.fillStyle = PALETTE.timberDark;
+  ctx.beginPath();
+  ctx.arc(cx, cy - 5, 3.0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawHearthUnit(ctx, state, cx, cy, laneState, lit, popScale = 1) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(popScale, popScale);
+
+  // Drop shadow & front masonry skirt for 2.5D thickness
+  ctx.fillStyle = "rgba(0, 0, 0, 0.18)";
+  ctx.beginPath();
+  ctx.roundRect(-27, -16, 54, 42, 10);
+  ctx.fill();
+  roundRect(ctx, -26, -10, 52, 32, 9, PALETTE.stoneDark, "#2B3136", 2);
+  // Top hearth lip
+  roundRect(ctx, -26, -24, 52, 36, 9, PALETTE.stone, PALETTE.stoneDark, 2.2);
+  roundRect(ctx, -20, -18, 40, 24, 6, lit ? "#381B12" : "#24292E", PALETTE.stoneDark, 1.5);
+
+  if (lit) {
+    const flicker = 0.78 + Math.sin(state.time * 11 + cy) * 0.22;
+    ctx.fillStyle = `rgba(242, 92, 42, ${flicker.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.ellipse(0, -6, 15, 7.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Cold dark charcoal lumps inside unlit pit
+    ctx.fillStyle = "#181C20";
+    for (const [ox, oy, or] of [[-8, -7, 4], [2, -5, 4.5], [10, -8, 3.6], [-2, -10, 3.5]]) {
+      ctx.beginPath();
+      ctx.arc(ox, oy, or, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Iron grill bars
+  ctx.strokeStyle = lit ? "#B8C1C7" : "#7E878E";
+  ctx.lineWidth = 1.6;
+  for (let x = -14; x <= 14; x += 7) {
+    ctx.beginPath();
+    ctx.moveTo(x, -17);
+    ctx.lineTo(x, 5);
+    ctx.stroke();
+  }
+
+  // Active 1-fish -> 1-grilled-fish transformation right on this grate
+  if (lit && laneState && laneState.roasting) {
+    const ratio = clamp(laneState.roastElapsed / CONFIG.grillRoastSeconds, 0, 1);
+
+    ctx.fillStyle = `rgba(246, 190, 79, ${(0.18 + ratio * 0.32).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.ellipse(0, -6, 14, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (ratio < 0.45) {
+      drawRawFishIcon(ctx, 0, -6, 0, 0.78);
+    } else {
+      drawCookedSkewerIcon(ctx, 0, -6, 0, 0.88);
+    }
+
+    // Crisp circular 0.75-second progress ring tucked neatly on east shoulder of grate
+    ctx.strokeStyle = "rgba(255,255,255,0.35)";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(21, -12, 8.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = PALETTE.cookedGlaze;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(21, -12, 8.5, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ratio);
+    ctx.stroke();
+
+    const puff = (state.time * 2.2 + Math.abs(cy) * 0.05) % 1;
+    ctx.fillStyle = `rgba(255, 255, 255, ${(0.45 * (1 - puff)).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(Math.sin(state.time * 4 + cy) * 4, -17 - puff * 16, 4 + puff * 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawFishStall(ctx, state) {
+  const uz = CONFIG.stallUnloadZone;
+  const cx = CONFIG.stallCounter.x;
+  const cy = CONFIG.stallCounter.y;
+
+  // Shared Unload Zone mat on the west side of the stall
+  ctx.fillStyle = "rgba(139, 103, 70, 0.16)";
+  ctx.strokeStyle = "rgba(93, 66, 42, 0.5)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(uz.x, uz.y, uz.r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  drawArrowChevron(ctx, uz.x + 14, uz.y, 0);
+
+  // 2.5D Stall drop shadow & wooden counter base (West half holds trays, East half carries harbor awning)
+  ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
+  ctx.beginPath();
+  ctx.roundRect(cx - 21, cy - 36, 44, 92, 7);
+  ctx.fill();
+
+  // Front 2.5D timber skirt
+  roundRect(ctx, cx - 22, cy - 34, 42, 86, 6, PALETTE.timberDark, "#3E2A19", 2);
+  // Counter top surface
+  roundRect(ctx, cx - 22, cy - 42, 42, 86, 6, PALETTE.timber, PALETTE.timberDark, 2.2);
+
+  // Raw Fish Dish (West side of south counter, always uncovered by awning)
+  const rx = CONFIG.stallRawTray.x;
+  const ry = CONFIG.stallRawTray.y;
+  roundRect(ctx, rx - 14, ry - 15, 28, 30, 4, "#DFC69C", PALETTE.timberDark, 1.5);
+  for (let i = 0; i < 3; i += 1) {
+    const sy = ry - 8 + i * 8;
+    if (i < state.stall.rawOnTray) {
+      drawRawFishIcon(ctx, rx, sy, 0, 0.55);
+    } else {
+      drawFishSlotOutline(ctx, rx, sy, 0.55);
+    }
+  }
+
+  // Flip-out Bamboo-Skewer Cooked Dish (West side of north counter, always uncovered by awning)
+  if (state.upgrades.grillLit) {
+    const flip = state.stall.cookedDishFlipAnim;
+    ctx.save();
+    ctx.translate(CONFIG.stallCookedTray.x, CONFIG.stallCookedTray.y);
+    ctx.scale(0.35 + 0.65 * flip, flip);
+    roundRect(ctx, -16, -18, 32, 34, 5, "#F2D7A4", PALETTE.cookedBody, 2);
+    for (let i = 0; i < 3; i += 1) {
+      const sy = -9 + i * 9;
+      if (i < state.stall.cookedOnTray) {
+        drawCookedSkewerIcon(ctx, 0, sy, 0, 0.65);
+      } else {
+        drawSkewerOutline(ctx, 0, sy, 0.65);
+      }
+    }
+    ctx.restore();
+  }
+
+  // Harbor blue-and-white striped awning over the East back half (x >= cx + 6), keeping trays & cash spot clear
+  drawStallAwning(ctx, cx + 6, cy - 44, 24, 86);
+
+  // Buyers waiting east of the counter holding pictorial plaques ("买家举同形鱼牌")
+  const bob1 = Math.sin(state.time * 3.1) * 2 + state.stall.buyerPulse * -3;
+  drawBuyerWithPlaque(ctx, cx + 48, cy + 18 + bob1, "raw");
+
+  if (state.upgrades.grillLit) {
+    const bob2 = Math.sin(state.time * 3.4 + 1.2) * 2 + state.stall.buyerPulse * -3;
+    drawBuyerWithPlaque(ctx, cx + 48, cy - 24 + bob2, "cooked");
+  }
+}
+
+function drawFishermanStation(ctx, state) {
+  const sc = CONFIG.shoreCrate;
+
+  // Before fisherman is hired (after grill is lit), show muted preview wooden crate at the west-bank drop point
+  if (!state.upgrades.fishermanHired) {
+    if (!state.upgrades.grillLit) return;
+
+    ctx.save();
+    roundRect(ctx, sc.x - 16, sc.y - 21, 32, 42, 5, "rgba(200, 163, 109, 0.55)", "rgba(93, 66, 42, 0.55)", 1.5);
+    for (let i = 0; i < CONFIG.shoreCrateCapacity; i += 1) {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const sx = sc.x - 7.5 + col * 15;
+      const sy = sc.y - 13 + row * 9;
+      ctx.fillStyle = "rgba(93, 66, 42, 0.16)";
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, 4.2, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
+
+  const crate = state.shoreCrate;
+  const f = state.fisherman;
+  const pz = CONFIG.shoreCratePickupZone;
+  const isFull = crate.rawCount >= CONFIG.shoreCrateCapacity;
+
+  // 1. Walkable Shore Crate pickup zone (highlights sea-blue when fish are ready)
+  ctx.fillStyle = crate.rawCount > 0 ? "rgba(53, 155, 176, 0.24)" : "rgba(43, 61, 75, 0.14)";
+  ctx.strokeStyle = isFull ? PALETTE.coinGold : crate.rawCount > 0 ? PALETTE.shoalWater : "rgba(43, 61, 75, 0.50)";
+  ctx.lineWidth = isFull ? 2.6 : 2.0;
+  ctx.beginPath();
+  ctx.arc(pz.x, pz.y, pz.r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  drawFishStencil(ctx, pz.x - 3, pz.y + 4, 0, 0.78);
+  drawArrowChevron(ctx, pz.x + 12, pz.y - 12, -Math.PI * 0.58);
+
+  // 2. 2.5D wooden slatted Shore Crate (2 cols x 4 rows, max 8 fish)
+  ctx.fillStyle = "rgba(0, 0, 0, 0.15)";
+  ctx.beginPath();
+  ctx.roundRect(sc.x - 16, sc.y - 16, 32, 42, 5);
+  ctx.fill();
+
+  const fullPulse = isFull ? 0.65 + 0.35 * Math.sin(state.time * 5.0) : 0;
+  roundRect(
+    ctx,
+    sc.x - 16,
+    sc.y - 21,
+    32,
+    42,
+    5,
+    "#C8A36D",
+    isFull ? `rgba(245, 190, 65, ${fullPulse.toFixed(2)})` : PALETTE.timberDark,
+    isFull ? 2.5 : 1.7
+  );
+
+  for (let i = 0; i < CONFIG.shoreCrateCapacity; i += 1) {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const sx = sc.x - 7.5 + col * 15;
+    const sy = sc.y - 13 + row * 9;
+    if (i < crate.rawCount) {
+      drawRawFishIcon(ctx, sx, sy, 0, 0.44);
+    } else {
+      ctx.fillStyle = "rgba(93, 66, 42, 0.24)";
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, 4.4, 2.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Subtle pulsing chevron above crate when full (fisherman paused)
+  if (isFull) {
+    const bob = Math.sin(state.time * 6.0) * 3;
+    ctx.strokeStyle = PALETTE.coinGold;
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(sc.x - 6, sc.y - 32 + bob);
+    ctx.lineTo(sc.x, sc.y - 26 + bob);
+    ctx.lineTo(sc.x + 6, sc.y - 32 + bob);
+    ctx.stroke();
+  }
+
+  // 3. Fisherman NPC (distinct olive/teal vest + light-blue cap + hand net)
+  const walkBob = (f.state === "wading_out" || f.state === "carrying_back")
+    ? Math.sin(state.time * 9) * 1.6
+    : 0;
+
+  if (f.state === "fishing") {
+    const ring = (state.time * 1.4) % 1;
+    ctx.strokeStyle = `rgba(231, 248, 248, ${(0.55 * (1 - ring)).toFixed(2)})`;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(f.x - 10, f.y + 2, 10 + ring * 14, 6 + ring * 9, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
+  ctx.beginPath();
+  ctx.ellipse(f.x, f.y + 12, 12, 5.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#2E7D6B";
+  ctx.beginPath();
+  ctx.arc(f.x, f.y + walkBob, 11.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  const hx = Math.cos(f.facing) * 10;
+  const hy = Math.sin(f.facing) * 10;
+  ctx.fillStyle = "#F2C9A0";
+  ctx.beginPath();
+  ctx.arc(f.x + hx, f.y + hy + walkBob, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hand net
+  ctx.strokeStyle = "#E5D3B3";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(f.x + hx, f.y + hy + walkBob);
+  ctx.lineTo(f.x + hx * 2.0, f.y + hy * 1.6 - 5 + walkBob);
+  ctx.stroke();
+
+  // Light-blue fisherman cap
+  ctx.fillStyle = "#76B9E3";
+  ctx.strokeStyle = "#1F4F6E";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(f.x, f.y - 3 + walkBob, 8.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  if (f.carryingFish) {
+    drawRawFishIcon(ctx, f.x + hx * 1.2, f.y - 8 + walkBob, 0, 0.65);
+  }
+}
+
+function drawStallAwning(ctx, x, y, w, h) {
+  const stripeCount = 6;
+  const stripeH = h / stripeCount;
+
+  ctx.save();
+  // Awning cast shadow on counter edge
+  ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
+  ctx.fillRect(x - 3, y + 3, w, h);
+
+  // Striped blue-and-white canopy
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 4);
+  ctx.clip();
+  for (let i = 0; i < stripeCount; i += 1) {
+    ctx.fillStyle = i % 2 === 0 ? "#24669B" : "#F7FBFE";
+    ctx.fillRect(x, y + i * stripeH, w, stripeH + 0.5);
+  }
+  ctx.restore();
+
+  // Scalloped west trim & crisp canopy outline
+  ctx.save();
+  ctx.strokeStyle = "#19486E";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 4);
+  ctx.stroke();
+
+  for (let i = 0; i < stripeCount; i += 1) {
+    ctx.fillStyle = i % 2 === 0 ? "#1D5683" : "#E5EFF6";
+    ctx.beginPath();
+    ctx.arc(x, y + (i + 0.5) * stripeH, 3.6, Math.PI * 0.5, Math.PI * 1.5);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawBuyerWithPlaque(ctx, x, y, wantKind) {
+  // Shadow & body
+  ctx.fillStyle = "rgba(0,0,0,0.14)";
+  ctx.beginPath();
+  ctx.ellipse(x, y + 12, 11, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = wantKind === "cooked" ? "#C85A32" : "#3E78B2";
+  ctx.beginPath();
+  ctx.arc(x, y + 2, 11, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#F5D0A9";
+  ctx.beginPath();
+  ctx.arc(x, y - 7, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Overhead wooden/white plaque showing exact matching silhouette (no text needed)
+  const px = x - 2;
+  const py = y - 31;
+  roundRect(ctx, px - 18, py - 12, 36, 22, 6, "#FFFDF7", PALETTE.timberDark, 1.8);
+  // Plaque pointer stem
+  ctx.fillStyle = "#FFFDF7";
+  ctx.beginPath();
+  ctx.moveTo(px - 4, py + 10);
+  ctx.lineTo(px + 4, py + 10);
+  ctx.lineTo(px, py + 15);
+  ctx.closePath();
+  ctx.fill();
+
+  if (wantKind === "cooked") {
+    drawCookedSkewerIcon(ctx, px, py - 1, 0, 0.72);
+  } else {
+    drawRawFishIcon(ctx, px, py - 1, Math.PI, 0.72);
+  }
+}
+
+function drawCashMat(ctx, state) {
+  const cm = CONFIG.cashMat;
+  // Soft oval sand depression south of counter — never shares rounded-rectangle grammar with payment pads
+  ctx.save();
+  ctx.fillStyle = "rgba(139, 103, 70, 0.14)";
+  ctx.beginPath();
+  ctx.ellipse(cm.x, cm.y, 24, 15, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (state.stall.cashBundles.length === 0) {
+    // Subtle green "$" watermark when empty (no grey rectangular border)
+    ctx.fillStyle = "rgba(46, 164, 87, 0.32)";
+    ctx.font = "800 14px ui-rounded, system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("$", cm.x, cm.y + 1);
+  }
+  ctx.restore();
+
+  for (const bundle of state.stall.cashBundles) {
+    // 1 grilled fish = 2-layer thick stack (4); 1 raw fish = 1-layer thin bill (2)
+    const layers = bundle.kind === "cooked" ? 2 : 1;
+    drawDollarBill(ctx, bundle.x, bundle.y, 1.0, layers);
+  }
+}
+
+function drawDollarBill(ctx, x, y, scale = 1, layers = 1) {
+  ctx.save();
+  const w = 24 * scale;
+  const h = 13 * scale;
+  const r = 2.2 * scale;
+  const stepY = 3.2 * scale;
+
+  for (let i = 0; i < layers; i += 1) {
+    const oy = y - i * stepY;
+    roundRect(ctx, x - w * 0.5, oy - h * 0.5, w, h, r, PALETTE.billGreen, PALETTE.billDark, Math.max(0.9, 1.2 * scale));
+
+    if (i === layers - 1) {
+      // Crisp pale-mint inner rectangular border
+      const inset = 2 * scale;
+      ctx.strokeStyle = PALETTE.billLight;
+      ctx.lineWidth = Math.max(0.75, 1.0 * scale);
+      ctx.strokeRect(x - w * 0.5 + inset, oy - h * 0.5 + inset, w - inset * 2, h - inset * 2);
+
+      // Warm-cream currency straps on left/right edges for 2x cooked stacks so center "$" stays crisp
+      if (layers >= 2) {
+        ctx.fillStyle = "#F5E6B8";
+        ctx.fillRect(x - w * 0.33, oy - h * 0.5, 2.6 * scale, h);
+        ctx.fillRect(x + w * 0.33 - 2.6 * scale, oy - h * 0.5, 2.6 * scale, h);
+      }
+
+      // Pale-mint center oval medallion + bold dark-green "$"
+      ctx.fillStyle = PALETTE.billMedallion;
+      ctx.beginPath();
+      ctx.ellipse(x, oy, 4.4 * scale, 3.4 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = PALETTE.billDark;
+      ctx.font = `800 ${Math.max(7, Math.round(9 * scale))}px ui-rounded, system-ui, -apple-system, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("$", x, oy + 0.5 * scale);
+    }
+  }
+  ctx.restore();
+}
+
+function drawInputTargetCue(ctx, state, uiState) {
+  if (!uiState.pointerWorld) return;
+  const tx = uiState.pointerWorld.x;
+  const ty = uiState.pointerWorld.y;
+  ctx.strokeStyle = "rgba(30, 42, 50, 0.35)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(tx, ty, 10, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+function drawSoftHintCompass(ctx, state) {
+  const h = state.hint;
+  if (!h || h.alpha <= 0.02) return;
+  const p = state.player;
+  const dx = h.targetX - p.x;
+  const dy = h.targetY - p.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 24) return;
+
+  const angle = Math.atan2(dy, dx);
+  const orbitR = 25 + Math.sin(state.time * 5.0) * 2.5;
+  const ax = p.x + Math.cos(angle) * orbitR;
+  const ay = p.y + 4 + Math.sin(angle) * orbitR;
+
+  ctx.save();
+  ctx.globalAlpha = h.alpha * 0.88;
+  ctx.translate(ax, ay);
+  ctx.rotate(angle);
+  ctx.fillStyle = PALETTE.coinGold;
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 1.6;
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(8, 0);
+  ctx.lineTo(-4, -5.5);
+  ctx.lineTo(-1.5, 0);
+  ctx.lineTo(-4, 5.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPlayer(ctx, state) {
+  const p = state.player;
+  const bob = Math.sin(p.walkPhase) * 1.8;
+
+  // Ground shadow
+  ctx.fillStyle = "rgba(0, 0, 0, 0.18)";
+  ctx.beginPath();
+  ctx.ellipse(p.x, p.y + 13, 14, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Fisher body & straw hat
+  ctx.fillStyle = "#24557A";
+  ctx.beginPath();
+  ctx.arc(p.x, p.y + bob, 13, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Facing nose/hands indicator
+  const fx = Math.cos(p.facing) * 11;
+  const fy = Math.sin(p.facing) * 11;
+  ctx.fillStyle = "#F2C9A0";
+  ctx.beginPath();
+  ctx.arc(p.x + fx, p.y + fy + bob, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Woven straw sunhat
+  ctx.fillStyle = "#E8C67A";
+  ctx.strokeStyle = "#8C6327";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y - 3 + bob, 10.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#C9643B";
+  ctx.beginPath();
+  ctx.arc(p.x, p.y - 3 + bob, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Woven Back-Basket (1-tier capacity 4 -> unfolds into 2-tier capacity 8!)
+  const upgraded = state.upgrades.basketUpgraded;
+  const popScale = 1 + p.expandAnim * 0.25;
+  const bx = p.x;
+  const by = p.y - 18 + bob;
+  const full = p.rawCount + p.cookedCount >= p.capacity;
+
+  ctx.save();
+  ctx.translate(bx, by);
+  ctx.scale(popScale, popScale);
+
+  // Lower tier (slots 1..4)
+  roundRect(
+    ctx,
+    -14,
+    -14,
+    28,
+    18,
+    4,
+    "#C9934B",
+    full ? PALETTE.coinGold : "#6B471E",
+    full ? 2.2 : 1.5
+  );
+  // Upper tier (slots 5..8, visible once expanded)
+  if (upgraded) {
+    roundRect(
+      ctx,
+      -15,
+      -32,
+      30,
+      18,
+      4,
+      "#D8A45D",
+      full ? PALETTE.coinGold : "#6B471E",
+      full ? 2.2 : 1.5
+    );
+  }
+
+  // Stacked cargo inside basket: raw fish at bottom, cooked skewers ALWAYS on top ("混装时熟串在背篓置顶")
+  const items = [];
+  for (let i = 0; i < p.rawCount; i += 1) items.push("raw");
+  for (let i = 0; i < p.cookedCount; i += 1) items.push("cooked");
+
+  items.forEach((kind, idx) => {
+    const sy = -1 - idx * 4.2;
+    const wobble = Math.sin(p.walkPhase + idx * 0.5) * (0.6 + idx * 0.18);
+    if (kind === "cooked") {
+      drawCookedSkewerIcon(ctx, wobble, sy, 0, 0.68);
+    } else {
+      drawRawFishIcon(ctx, wobble, sy, 0, 0.62);
+    }
+  });
+
+  const carried = p.rawCount + p.cookedCount;
+  if (carried > 0 && (full || p.cargoBadgeTimer > 0)) {
+    const badgeAlpha = full ? 1 : clamp(p.cargoBadgeTimer / 0.35, 0, 1);
+    const badgeY = upgraded ? -44 : -26;
+    ctx.save();
+    ctx.globalAlpha = badgeAlpha;
+    roundRect(
+      ctx,
+      -15,
+      badgeY - 7.5,
+      30,
+      15,
+      7.5,
+      "rgba(30, 42, 50, 0.86)",
+      full ? PALETTE.coinGold : "rgba(255, 255, 255, 0.36)",
+      1.2
+    );
+    ctx.fillStyle = full ? PALETTE.coinGold : "#FFFFFF";
+    ctx.font = "800 10px ui-rounded, system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`${carried}/${p.capacity}`, 0, badgeY + 0.5);
+    ctx.restore();
+  }
+
+  ctx.restore();
+
+  // Horizontal timber bundle carried across front arms/shoulders (independent of fish basket)
+  if (p.carryingTimber) {
+    drawTimberBundleIcon(ctx, p.x, p.y - 6 + bob, 1.05);
+  }
+}
+
+function drawFlightsAndBounces(ctx, state) {
+  for (const f of state.flights) {
+    const t = clamp(f.age / f.duration, 0, 1);
+    const x = lerp(f.fromX, f.toX, t);
+    const arc = Math.sin(t * Math.PI) * 22;
+    const y = lerp(f.fromY, f.toY, t) - arc;
+
+    if (f.kind === "raw_to_basket" || f.kind === "raw_to_grill" || f.kind === "raw_to_stall" || f.kind === "fisherman_to_crate") {
+      drawRawFishIcon(ctx, x, y, Math.atan2(f.toY - f.fromY, f.toX - f.fromX), 0.68);
+    } else if (
+      f.kind === "grill_to_tray" ||
+      f.kind === "skewer_to_basket" ||
+      f.kind === "cooked_to_stall"
+    ) {
+      drawCookedSkewerIcon(ctx, x, y, 0, 0.75);
+    } else if (f.kind === "timber_to_player" || f.kind === "timber_to_grill") {
+      drawTimberBundleIcon(ctx, x, y, 0.92);
+    } else if (f.kind === "cash_thick_drop" || f.kind === "cash_thick_pickup") {
+      drawDollarBill(ctx, x, y, 0.95, 2);
+    } else if (f.kind === "cash_thin_drop" || f.kind === "cash_thin_pickup") {
+      drawDollarBill(ctx, x, y, 0.9, 1);
+    } else if (f.kind === "coin_to_pad") {
+      drawDollarBill(ctx, x, y, 0.8, 1);
+    }
+  }
+
+  // Full-basket rim bounce ("满筐时最上层鱼碰到筐沿并弹回")
+  for (const b of state.rimBounces) {
+    drawRawFishIcon(ctx, b.x, b.y, -0.6 - b.age * 4, 0.65);
+    ctx.strokeStyle = PALETTE.coinGold;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(state.player.x, state.player.y - 30, 8 + b.age * 22, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.stroke();
+  }
+}
+
+function drawMinimalHud(ctx, state, viewW, viewH, uiState) {
+  // Virtual touch joystick feedback (only while finger is pressed)
+  if (uiState.touchOrigin && uiState.touchCurrent) {
+    const ox = uiState.touchOrigin.x;
+    const oy = uiState.touchOrigin.y;
+    const cx = uiState.touchCurrent.x;
+    const cy = uiState.touchCurrent.y;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.fillStyle = "rgba(30, 42, 50, 0.18)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ox, oy, 38, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    const dx = cx - ox;
+    const dy = cy - oy;
+    const dist = Math.hypot(dx, dy);
+    const maxR = 34;
+    const kx = dist > maxR ? ox + (dx / dist) * maxR : cx;
+    const ky = dist > maxR ? oy + (dy / dist) * maxR : cy;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+    ctx.beginPath();
+    ctx.arc(kx, ky, 15, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Top-right minimal cash pill (also acts as 1.2s long-press observer trigger on mobile)
+  const pillW = 98;
+  const pillH = 36;
+  const px = viewW - pillW - 14;
+  const py = 14;
+  roundRect(ctx, px, py, pillW, pillH, 18, "rgba(30, 42, 50, 0.82)", "rgba(255,255,255,0.25)", 1.5);
+  drawDollarBill(ctx, px + 24, py + pillH * 0.5, 0.95, 1);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "700 17px ui-rounded, system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(String(state.player.cash), px + 42, py + pillH * 0.5 + 1);
+
+  // Subtle top-center Hearth Expansion celebration or off-screen Timber arrival reminder
+  if (state.grill.celebrationTimer > 0) {
+    const fade = clamp(state.grill.celebrationTimer / 0.8, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = fade;
+    const bw = 186;
+    const bh = 32;
+    const bx = viewW * 0.5 - bw * 0.5;
+    roundRect(ctx, bx, 16, bw, bh, 16, "rgba(30, 42, 50, 0.88)", PALETTE.coinGold, 1.8);
+    ctx.fillStyle = PALETTE.coinGold;
+    ctx.font = "700 13px ui-rounded, system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("🔥 烤架已扩至双排！", viewW * 0.5, 32);
+    ctx.restore();
+  } else if (
+    state.upgrades.dockRepaired &&
+    !state.upgrades.grillExpanded &&
+    state.boat.phase === "docked" &&
+    state.boat.timberAvailable > 0 &&
+    !state.player.carryingTimber
+  ) {
+    const cam = computeCamera(state, viewW, viewH);
+    const boatScreenY = (CONFIG.emptyBerth.y - 46 - cam.camY) * cam.scale + viewH * 0.5;
+    if (boatScreenY < 10) {
+      const bw = 72;
+      const bh = 28;
+      const bx = viewW * 0.5 - bw * 0.5;
+      roundRect(ctx, bx, 14, bw, bh, 14, "rgba(30, 42, 50, 0.80)", PALETTE.coinGold, 1.5);
+      drawTimberBundleIcon(ctx, viewW * 0.5 - 12, 28, 0.62);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "700 13px ui-rounded, system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText("×1", viewW * 0.5 + 4, 28.5);
+    }
+  } else if (
+    state.upgrades.fishermanHired &&
+    !state.upgrades.dockRepaired &&
+    (state.upgrades.dockPaid > 0 || state.player.cash >= CONFIG.dockEdgeHintMinCash)
+  ) {
+    const cam = computeCamera(state, viewW, viewH);
+    const dockScreenY = (CONFIG.dockPad.y - cam.camY) * cam.scale + viewH * 0.5;
+    if (dockScreenY < 16) {
+      const rem = CONFIG.dockRepairCost - state.upgrades.dockPaid;
+      const affordable = state.player.cash >= rem;
+      const bw = 96;
+      const bh = 28;
+      const bx = viewW * 0.5 - bw * 0.5;
+      roundRect(
+        ctx,
+        bx,
+        14,
+        bw,
+        bh,
+        14,
+        "rgba(30, 42, 50, 0.80)",
+        affordable ? PALETTE.coinGold : "rgba(255, 255, 255, 0.34)",
+        affordable ? 1.8 : 1.3
+      );
+      drawTimberBundleIcon(ctx, bx + 20, 28, 0.54);
+      ctx.fillStyle = affordable ? PALETTE.coinGold : "#FFFFFF";
+      ctx.font = "700 12.5px ui-rounded, system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`$${rem} ↑`, bx + 36, 28.5);
+    }
+  }
+}
+
+// --- Shared crisp pictorial glyphs ---
+
+function drawTimberBundleIcon(ctx, x, y, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Back/top cedar plank & twin lower logs with warm cut-end circles + dark lashing straps
+  roundRect(ctx, -13, -7.5, 26, 7, 3, "#A8703E", "#4A2C13", 1.3);
+  roundRect(ctx, -14, -1.5, 28, 7.5, 3, "#BE844D", "#4A2C13", 1.3);
+
+  // Cut wood-grain ends on right side
+  ctx.fillStyle = "#F0D2A2";
+  ctx.strokeStyle = "#6B431E";
+  ctx.lineWidth = 1;
+  for (const [ex, ey] of [[10, -4], [10.5, 2.2]]) {
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, 2.6, 2.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Twin dark rope/iron straps binding the bundle
+  ctx.fillStyle = "#3E2A19";
+  ctx.fillRect(-7.5, -8, 2.4, 14.5);
+  ctx.fillRect(3.5, -8, 2.4, 14.5);
+
+  ctx.restore();
+}
+
+function drawRawFishIcon(ctx, x, y, angle = 0, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(scale, scale);
+
+  // Coral forked tail
+  ctx.fillStyle = PALETTE.rawTail;
+  ctx.beginPath();
+  ctx.moveTo(-10, 0);
+  ctx.lineTo(-17, -6);
+  ctx.lineTo(-15, 0);
+  ctx.lineTo(-17, 6);
+  ctx.closePath();
+  ctx.fill();
+
+  // Cobalt fish body
+  ctx.fillStyle = PALETTE.rawBody;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 12, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Silver belly highlight
+  ctx.fillStyle = PALETTE.rawBelly;
+  ctx.beginPath();
+  ctx.ellipse(1, 2, 8.5, 2.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Crisp eye
+  ctx.fillStyle = "#FFFFFF";
+  ctx.beginPath();
+  ctx.arc(6.5, -1.4, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.ink;
+  ctx.beginPath();
+  ctx.arc(7, -1.4, 0.9, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawFishStencil(ctx, x, y, angle = 0, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = "rgba(43, 61, 75, 0.14)";
+  ctx.strokeStyle = PALETTE.slatePad;
+  ctx.lineWidth = 2.0;
+  ctx.lineJoin = "round";
+
+  ctx.beginPath();
+  ctx.ellipse(1, 0, 11.5, 5.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(-10.5, 0);
+  ctx.lineTo(-17, -5.5);
+  ctx.lineTo(-14.5, 0);
+  ctx.lineTo(-17, 5.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawFishSlotOutline(ctx, x, y, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.strokeStyle = "rgba(93, 66, 42, 0.45)";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.ellipse(1, 0, 11, 5.2, 0, 0, Math.PI * 2);
+  ctx.moveTo(-10, 0);
+  ctx.lineTo(-16, -5);
+  ctx.lineTo(-16, 5);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCookedSkewerIcon(ctx, x, y, angle = 0, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(scale, scale);
+
+  // Protruding bamboo skewer stick
+  ctx.strokeStyle = PALETTE.bamboo;
+  ctx.lineWidth = 2.8;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-18, 0);
+  ctx.lineTo(18, 0);
+  ctx.stroke();
+
+  // Roasted golden fish silhouette with grill sear stripes
+  ctx.fillStyle = PALETTE.cookedBody;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 12.5, 6.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = PALETTE.cookedGlaze;
+  ctx.beginPath();
+  ctx.ellipse(0, -1.5, 9.5, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#7D3709";
+  ctx.lineWidth = 1.6;
+  for (const sx of [-5, 0, 5]) {
+    ctx.beginPath();
+    ctx.moveTo(sx - 1.5, -4.5);
+    ctx.lineTo(sx + 1.5, 4.5);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawSkewerOutline(ctx, x, y, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.strokeStyle = "rgba(125, 55, 9, 0.48)";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(-18, 0);
+  ctx.lineTo(18, 0);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 11.5, 5.2, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawArrowChevron(ctx, x, y, angle = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.strokeStyle = "rgba(30, 42, 50, 0.55)";
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(-4, -5);
+  ctx.lineTo(3, 0);
+  ctx.lineTo(-4, 5);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function roundRect(ctx, x, y, w, h, r, fill, stroke, lineW = 1.5) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke && lineW > 0) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineW;
+    ctx.stroke();
+  }
+}
+
+  // --- main.mjs ---
+
+const bootStartMs = performance.now();
+
+function readStorageJson(key, fallback = null) {
+  try {
+    const sdkData = globalThis.CrazyGames?.SDK?.data;
+    const raw = sdkData && typeof sdkData.getItem === "function"
+      ? sdkData.getItem(key)
+      : globalThis.localStorage?.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function writeStorageJson(key, value) {
+  try {
+    const serialized = JSON.stringify(value);
+    const sdkData = globalThis.CrazyGames?.SDK?.data;
+    if (sdkData && typeof sdkData.setItem === "function") {
+      sdkData.setItem(key, serialized);
+    }
+    globalThis.localStorage?.setItem(key, serialized);
+  } catch (_) {}
+}
+
+function removeStorageKey(key) {
+  try {
+    const sdkData = globalThis.CrazyGames?.SDK?.data;
+    if (sdkData && typeof sdkData.removeItem === "function") {
+      sdkData.removeItem(key);
+    }
+    globalThis.localStorage?.removeItem(key);
+  } catch (_) {}
+}
+
+async function initCrazyGamesSdkIfPresent() {
+  const sdk = globalThis.CrazyGames?.SDK;
+  if (!sdk || typeof sdk.init !== "function") return null;
+  try {
+    await Promise.race([
+      sdk.init(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("sdk timeout")), 4000)),
+    ]);
+    sdk.game?.loadingStop?.();
+    sdk.game?.gameplayStart?.();
+    return sdk;
+  } catch (_) {
+    return null;
+  }
+}
+function bootBrowserGame() {
+  const canvas = document.getElementById("game-canvas");
+  const ctx = canvas.getContext("2d");
+  const muteBtn = document.getElementById("mute-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const drawer = document.getElementById("observer-drawer");
+  const drawerCloseBtn = document.getElementById("observer-close");
+  const copyReceiptBtn = document.getElementById("copy-receipt");
+  const resetColdBtn = document.getElementById("reset-cold-start");
+  const copyStatus = document.getElementById("copy-status");
+
+  const sound = createSoundEngine();
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    viewW = Math.max(280, window.innerWidth);
+    viewH = Math.max(320, window.innerHeight);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    canvas.style.width = `${viewW}px`;
+    canvas.style.height = `${viewH}px`;
+    if (state) {
+      state.telemetry.viewportMode = viewW < viewH * 0.92 ? "portrait" : "landscape";
+    }
+  }
+
+  const savedProgress = readStorageJson(STORAGE_KEY, null);
+  let state = createWorldState({
+    buildId: BUILD_ID,
+    savedProgress,
+    loadToPlayableMs: performance.now() - bootStartMs,
+    viewportMode: window.innerWidth < window.innerHeight * 0.92 ? "portrait" : "landscape",
+  });
+
+  resize();
+  window.addEventListener("resize", resize);
+  initCrazyGamesSdkIfPresent();
+
+  // --- Input state ---
+  const keysDown = new Set();
+  let mouseHeld = false;
+  let mouseScreen = { x: 0, y: 0 };
+  let activeTouchId = null;
+  let touchOrigin = null;
+  let touchCurrent = null;
+  let holdCoinTimer = null;
+  let lastCamera = computeCamera(state, viewW, viewH);
+
+  function isInTopRightCoinPill(clientX, clientY) {
+    return clientX >= viewW - 116 && clientY <= 60;
+  }
+
+  function startCoinHoldCheck(clientX, clientY) {
+    clearCoinHoldCheck();
+    if (isInTopRightCoinPill(clientX, clientY)) {
+      holdCoinTimer = setTimeout(() => {
+        toggleObserverDrawer(true);
+      }, 950);
+    }
+  }
+
+  function clearCoinHoldCheck() {
+    if (holdCoinTimer) {
+      clearTimeout(holdCoinTimer);
+      holdCoinTimer = null;
+    }
+  }
+
+  // Keyboard (WASD + Arrow keys + ` or Tab for observer drawer)
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Backquote" || e.code === "Tab") {
+      e.preventDefault();
+      toggleObserverDrawer();
+      return;
+    }
+    const tracked = [
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+      "KeyW",
+      "KeyA",
+      "KeyS",
+      "KeyD",
+    ];
+    if (tracked.includes(e.code)) {
+      e.preventDefault();
+      sound.unlock();
+      keysDown.add(e.code);
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    keysDown.delete(e.code);
+  });
+
+  window.addEventListener("blur", () => {
+    keysDown.clear();
+    mouseHeld = false;
+    activeTouchId = null;
+    touchOrigin = null;
+    touchCurrent = null;
+    clearCoinHoldCheck();
+  });
+
+  // Desktop left-button hold follow
+  canvas.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    sound.unlock();
+    startCoinHoldCheck(e.clientX, e.clientY);
+    mouseHeld = true;
+    mouseScreen = { x: e.clientX, y: e.clientY };
+  });
+
+  window.addEventListener("mousemove", (e) => {
+    if (!mouseHeld) return;
+    mouseScreen = { x: e.clientX, y: e.clientY };
+    if (!isInTopRightCoinPill(e.clientX, e.clientY)) {
+      clearCoinHoldCheck();
+    }
+  });
+
+  window.addEventListener("mouseup", () => {
+    mouseHeld = false;
+    clearCoinHoldCheck();
+  });
+
+  // Mobile floating drag anywhere on canvas
+  canvas.addEventListener(
+    "touchstart",
+    (e) => {
+      e.preventDefault();
+      sound.unlock();
+      if (activeTouchId !== null) return;
+      const t = e.changedTouches[0];
+      activeTouchId = t.identifier;
+      touchOrigin = { x: t.clientX, y: t.clientY };
+      touchCurrent = { x: t.clientX, y: t.clientY };
+      startCoinHoldCheck(t.clientX, t.clientY);
+    },
+    { passive: false }
+  );
+
+  canvas.addEventListener(
+    "touchmove",
+    (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === activeTouchId) {
+          touchCurrent = { x: t.clientX, y: t.clientY };
+          const dx = touchCurrent.x - touchOrigin.x;
+          const dy = touchCurrent.y - touchOrigin.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 8) {
+            clearCoinHoldCheck();
+          }
+          // Floating anchor follows thumb smoothly beyond 52px so direction reversals are instant
+          if (dist > 52) {
+            const pull = dist - 52;
+            touchOrigin.x += (dx / dist) * pull;
+            touchOrigin.y += (dy / dist) * pull;
+          }
+        }
+      }
+    },
+    { passive: false }
+  );
+
+  function endTouch(e) {
+    for (const t of e.changedTouches) {
+      if (t.identifier === activeTouchId) {
+        activeTouchId = null;
+        touchOrigin = null;
+        touchCurrent = null;
+        clearCoinHoldCheck();
+      }
+    }
+  }
+  canvas.addEventListener("touchend", endTouch);
+  canvas.addEventListener("touchcancel", endTouch);
+
+  // Mute toggle (mute-safe directional flight cues remain active)
+  muteBtn.addEventListener("click", () => {
+    const next = !sound.isMuted();
+    sound.setMuted(next);
+    muteBtn.setAttribute("aria-pressed", String(next));
+    muteBtn.textContent = next ? "🔇" : "🔊";
+  });
+
+  // --- Observer Drawer (hidden by default so cold-start has zero UI pollution) ---
+  let observerOpen = false;
+  function toggleObserverDrawer(force) {
+    observerOpen = typeof force === "boolean" ? force : !observerOpen;
+    drawer.hidden = !observerOpen;
+    if (observerOpen) {
+      globalThis.CrazyGames?.SDK?.game?.gameplayStop?.();
+      renderObserverDrawer();
+    } else {
+      globalThis.CrazyGames?.SDK?.game?.gameplayStart?.();
+    }
+  }
+
+  if (new URLSearchParams(window.location.search).get("observer") === "1") {
+    toggleObserverDrawer(true);
+  }
+
+  drawerCloseBtn.addEventListener("click", () => toggleObserverDrawer(false));
+
+  copyReceiptBtn.addEventListener("click", async () => {
+    const current = buildPlaytestReceipt(state);
+    const history = readStorageJson(RECEIPTS_KEY, []);
+    const payload = JSON.stringify({ current, archivedCount: history.length, history }, null, 2);
+    try {
+      await navigator.clipboard.writeText(payload);
+      copyStatus.textContent = "已复制 JSON 回执";
+    } catch (_) {
+      copyStatus.textContent = "复制受限，已在下方文本框选中";
+      const preview = document.getElementById("receipt-json");
+      preview.focus();
+      preview.select?.();
+    }
+  });
+
+  function disarmResetBtn() {
+    if (resetArmTimer) {
+      clearTimeout(resetArmTimer);
+      resetArmTimer = null;
+    }
+    if (resetBtn) {
+      resetBtn.classList?.remove("armed");
+      resetBtn.textContent = "↺ Reset";
+    }
+  }
+
+  let resetArmTimer = null;
+  function resetColdStart(closeObserver = true) {
+    disarmResetBtn();
+    const finished = buildPlaytestReceipt(state);
+    if (finished.firstInputSec !== null) {
+      const history = readStorageJson(RECEIPTS_KEY, []);
+      history.push(finished);
+      writeStorageJson(RECEIPTS_KEY, history.slice(-30));
+    }
+    removeStorageKey(STORAGE_KEY);
+    keysDown.clear();
+    mouseHeld = false;
+    activeTouchId = null;
+    touchOrigin = null;
+    touchCurrent = null;
+    clearCoinHoldCheck();
+
+    state = createWorldState({
+      buildId: BUILD_ID,
+      savedProgress: null,
+      loadToPlayableMs: Math.round(performance.now() - bootStartMs),
+      viewportMode: viewW < viewH * 0.92 ? "portrait" : "landscape",
+    });
+    if (copyStatus) {
+      copyStatus.textContent = "已归档上一局并重置全新冷启动";
+    }
+    if (closeObserver && observerOpen) {
+      toggleObserverDrawer(false);
+    }
+  }
+
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      if (resetArmTimer) {
+        resetColdStart(true);
+        return;
+      }
+      resetBtn.classList?.add("armed");
+      resetBtn.textContent = "确认重置?";
+      resetArmTimer = setTimeout(() => {
+        disarmResetBtn();
+      }, 2500);
+    });
+  }
+
+  resetColdBtn.addEventListener("click", () => {
+    resetColdStart(true);
+  });
+
+  function renderObserverDrawer() {
+    if (!observerOpen) return;
+    const receipt = buildPlaytestReceipt(state);
+    document.getElementById("obs-meta").textContent =
+      `构建 ${receipt.buildId} · 视口 ${receipt.viewportMode} · 加载至可操控 ${receipt.loadToPlayableMs}ms · 局内 ${receipt.playableDurationSec}s · 输入 [${receipt.inputModes.join(", ") || "无"}] · 软引导 [${receipt.softHintsShown.join(", ") || "无"}]`;
+
+    const gateA = receipt.observationGates.returnedAfterFirstCash
+      ? `已折返 (${receipt.milestonesSec.voluntary_return}s)`
+      : "待观察";
+    const gateB = receipt.observationGates.reroutedToGrillAfterLit
+      ? `已改道投炉 (${receipt.milestonesSec.first_grill_feed}s)`
+      : "待观察";
+    const gateC = receipt.observationGates.hiredFisherman
+      ? (receipt.observationGates.usedShoreCrate
+        ? `已雇并取筐 (${receipt.milestonesSec.first_crate_pickup}s)`
+        : `已雇 (${receipt.milestonesSec.fisherman_hired}s)`)
+      : "待观察";
+    const gateD1 = receipt.observationGates.installedTimberOnGrill
+      ? `已扩炉 (${receipt.milestonesSec.grill_expanded}s)`
+      : (receipt.observationGates.pickedUpTimber
+        ? `已扛木 (${receipt.milestonesSec.first_timber_pickup}s)`
+        : "待观察");
+    const gateD2 = receipt.observationGates.testedExpandedGrill
+      ? `已试烤 (${receipt.milestonesSec.post_expand_roast}s)`
+      : "待观察";
+    document.getElementById("obs-gates").textContent =
+      `A（折返）：${gateA} ｜ B（投炉）：${gateB} ｜ C（渔夫）：${gateC} ｜ D1（扛木扩炉）：${gateD1} ｜ D2（新炉试烤）：${gateD2}`;
+
+    const tbody = document.getElementById("obs-milestones");
+    tbody.innerHTML = "";
+    for (const key of MILESTONE_ORDER) {
+      const tr = document.createElement("tr");
+      const sec = receipt.milestonesSec[key];
+      const isHinted = receipt.hintedSteps.includes(key);
+
+      const tdName = document.createElement("td");
+      tdName.textContent = MILESTONE_LABELS[key];
+
+      const tdTime = document.createElement("td");
+      tdTime.textContent = sec === null ? "—" : `${sec.toFixed(2)}s`;
+
+      const tdHint = document.createElement("td");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = isHinted ? "hint-btn hinted" : "hint-btn";
+      btn.textContent = isHinted ? "已标提示" : "未提示";
+      btn.addEventListener("click", () => {
+        markStepHinted(state, key, !isHinted);
+        renderObserverDrawer();
+      });
+      tdHint.appendChild(btn);
+
+      tr.append(tdName, tdTime, tdHint);
+      tbody.appendChild(tr);
+    }
+
+    document.getElementById("receipt-json").value = JSON.stringify(receipt, null, 2);
+  }
+
+  // --- Main fixed-step game loop ---
+  let lastFrameMs = performance.now();
+  let saveThrottle = 0;
+
+  function resolveLiveInput() {
+    if (observerOpen) return {};
+
+    // 1. Touch drag takes priority on mobile
+    if (touchOrigin && touchCurrent) {
+      const dx = touchCurrent.x - touchOrigin.x;
+      const dy = touchCurrent.y - touchOrigin.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 5) {
+        const strength = Math.min(1, (dist - 5) / 30);
+        return {
+          moveX: (dx / dist) * strength,
+          moveY: (dy / dist) * strength,
+          mode: "touch_drag",
+        };
+      }
+    }
+
+    // 2. Keyboard WASD / Arrows
+    let kx = 0;
+    let ky = 0;
+    if (keysDown.has("ArrowLeft") || keysDown.has("KeyA")) kx -= 1;
+    if (keysDown.has("ArrowRight") || keysDown.has("KeyD")) kx += 1;
+    if (keysDown.has("ArrowUp") || keysDown.has("KeyW")) ky -= 1;
+    if (keysDown.has("ArrowDown") || keysDown.has("KeyS")) ky += 1;
+    if (kx !== 0 || ky !== 0) {
+      return { moveX: kx, moveY: ky, mode: "keyboard" };
+    }
+
+    // 3. Desktop left-mouse hold follow
+    if (mouseHeld && !isInTopRightCoinPill(mouseScreen.x, mouseScreen.y)) {
+      const worldTarget = lastCamera.screenToWorld(mouseScreen.x, mouseScreen.y);
+      return {
+        targetX: worldTarget.x,
+        targetY: worldTarget.y,
+        mode: "mouse_drag",
+        pointerWorld: worldTarget,
+      };
+    }
+
+    return {};
+  }
+
+  function tick(nowMs) {
+    const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameMs) / 1000));
+    lastFrameMs = nowMs;
+
+    const liveInput = resolveLiveInput();
+    if (!observerOpen) {
+      stepWorld(state, liveInput, dt);
+    }
+
+    // Drain procedural sound events
+    while (state.soundEvents.length > 0) {
+      sound.play(state.soundEvents.shift());
+    }
+
+    // Persist partial pad payments & inventory smoothly
+    saveThrottle -= dt;
+    if (state.saveDirty && saveThrottle <= 0) {
+      writeStorageJson(STORAGE_KEY, extractSaveSnapshot(state));
+      state.saveDirty = false;
+      saveThrottle = 0.35;
+    }
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    lastCamera = renderWorld(ctx, state, viewW, viewH, {
+      touchOrigin,
+      touchCurrent,
+      pointerWorld: liveInput.pointerWorld || null,
+    });
+    ctx.restore();
+
+    requestAnimationFrame(tick);
+  }
+
+  // Expose debug handle for automated browser verification if needed
+  globalThis.__SHOAL_HARBOR__ = {
+    getState: () => state,
+    getReceipt: () => buildPlaytestReceipt(state),
+    openObserver: () => toggleObserverDrawer(true),
+  };
+
+  requestAnimationFrame(tick);
+}
+
+if (typeof window !== "undefined" && typeof document !== "undefined") {
+  bootBrowserGame();
+}
+
+})();
+</script>
+</body>
+</html>
