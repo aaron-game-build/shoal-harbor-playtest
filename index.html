@@ -196,6 +196,7 @@
       </table>
       <textarea id="receipt-json" readonly></textarea>
       <div class="obs-actions">
+        <button id="speed-toggle" type="button">移速：200 u/s</button>
         <button id="copy-receipt" type="button">复制本局 JSON 回执</button>
         <button id="reset-cold-start" type="button">归档并重置下一位冷启动</button>
         <span id="copy-status"></span>
@@ -211,12 +212,13 @@
   // --- config.mjs ---
 
 // Tunable parameters aligned with first-island.md (2026-12-07 settled ledger).
-const BUILD_ID = "shoal-greybox-0.3.2";
+const BUILD_ID = "shoal-greybox-0.4.0";
 const STORAGE_KEY = "shoal_harbor.greybox.save.v1";
 const RECEIPTS_KEY = "shoal_harbor.greybox.receipts.v1";
 const CONFIG = Object.freeze({
   // Player movement & carrying
-  playerSpeed: 148,          // ~2.0s one-way between West Shoal (-145) and East Stall (+140)
+  playerSpeed: 200,          // Snappy arcade-idle jog (~1.45s across West Shoal <-> East Stall)
+  playerSpeedOptions: Object.freeze([180, 200]),
   playerRadius: 16,
   initialCapacity: 4,
   upgradedCapacity: 8,
@@ -241,32 +243,32 @@ const CONFIG = Object.freeze({
   fishRespawnSeconds: 5.0,   // Depleted slot takes 5s to swim back in
 
   // Stall & cash mat ("靠摊卸鱼，摊前客人取鱼，货款落在摊边伸手可及的位置")
-  stallUnloadZone: { x: 140, y: 46, r: 38 },
+  stallUnloadZone: { x: 146, y: 46, halfW: 26, halfH: 52 },
   stallCounter: { x: 186, y: 46 },
-  stallRawTray: { x: 178, y: 66 },
-  stallCookedTray: { x: 178, y: 20 },
-  cashMat: { x: 146, y: 86, pickupRadius: 46 },
+  stallRawTray: { x: 178, y: 72 },
+  stallCookedTray: { x: 178, y: 18 },
+  cashMat: { x: 138, y: 112, pickupRadius: 48 },
   unloadInterval: 0.06,
   buyerServeDelay: 0.14,
   cashSettleSeconds: 0.14,   // Bills land on sand spot and become collectible at 0.14s
 
   // Off-path payment pads (avoid shoal->stall & grill->stall runs)
-  basketPad: { x: 142, y: -64, halfW: 38, halfH: 28 },
-  grillPad: { x: -28, y: -74, halfW: 38, halfH: 24 },
-  padTouchMargin: 12,        // Trigger as soon as player body edge enters the ground pad
+  basketPad: { x: 192, y: -66, halfW: 34, halfH: 20 },
+  grillPad: { x: 12, y: -68, halfW: 36, halfH: 20 },
+  padTouchMargin: 10,        // Trigger as soon as player body edge enters the ground pad
   coinFeedInterval: 0.06,    // Crisp rapid coin ticks when standing on a payment pad
   coinFeedStep: 2,           // 2 cash per tick -> 8 cash in ~0.24s, 16 cash in ~0.48s
 
-  // Grill west hardware cluster (-64..-28, expanding upward to 2 independent lanes) & east pickup fork (+34)
-  grillCenter: { x: -28, y: -122 },
-  grillLane2Center: { x: -28, y: -158 },
-  grillRawRack: { x: -64, y: -122 },
-  grillCookedPlatter: { x: -28, y: -202 },
-  grillExpandZone: { x: 8, y: -158, r: 22 },      // Road-facing east flank of Lane 2 frame (4u clear of x=+34 road)
+  // Horizontal grill cluster (west raw -> center 1/2-lane hearth -> east platter & pickup fork on x=+108)
+  grillCenter: { x: 12, y: -118 },
+  grillLane2Center: { x: 12, y: -156 },
+  grillRawRack: { x: -32, y: -118 },
+  grillCookedPlatter: { x: 64, y: -120 },
+  grillExpandZone: { x: 54, y: -164, r: 20 },      // East road-facing flank of Lane 2 frame (clear of x=+108 road)
   grillExpandHoldSeconds: 0.45,                   // Circular build ring sweep before timber installs onto frame
-  grillFeedZone: { x: -44, y: -68, r: 30 },     // South-west stencil mat right above crate pickup
-  grillFeedExitRadius: 35,                        // 5u exit hysteresis prevents boundary-jitter resets
-  grillPickupZone: { x: 34, y: -142, r: 30 },     // East decision fork aligned on x=+34 north axis with pier & boat
+  grillFeedZone: { x: -34, y: -68, r: 28, visualR: 19 }, // Compact foot mat right above crate pickup
+  grillFeedExitRadius: 33,                        // 5u exit hysteresis prevents boundary-jitter resets
+  grillPickupZone: { x: 108, y: -116, r: 28, visualR: 19 }, // East decision fork aligned on x=+108 north axis
   grillBatchSize: 1,
   grillFirstFeedDelay: 0.10,     // Brief contact beat, then immediate fish #1
   grillSecondFeedInterval: 0.65, // Walk-away grace window after fish #1 so players can leave with 7 raw
@@ -277,26 +279,26 @@ const CONFIG = Object.freeze({
   grillRoastSeconds: 0.75,       // 1 raw fish roasts for 0.75s -> 1 grilled fish (6.0s for full 8)
   grillPickupInterval: 0.09,
 
-  // West-bank shore crate (en-route to grill feed) & off-path northeast stall upgrade alcove hire pad
-  fishermanPad: { x: 146, y: -82, halfW: 36, halfH: 22 },
-  shoreCrate: { x: -58, y: -10 },
-  shoreCratePickupZone: { x: -20, y: -10, r: 28 },
-  fishermanWadeSpot: { x: -108, y: 76 }, // Southwest shallow turquoise bay (clear of player fish slots)
-  fishermanDropSpot: { x: -74, y: -6 },
+  // West-bank shore crate (proximity pickup without floor ring clutter) & northeast alcove hire pad
+  fishermanPad: { x: 192, y: -68, halfW: 34, halfH: 20 },
+  shoreCrate: { x: -56, y: 12 },
+  shoreCratePickupZone: { x: -42, y: 12, r: 34 },
+  fishermanWadeSpot: { x: -108, y: 88 }, // Southwest shallow turquoise bay (clear of player fish slots)
+  fishermanDropSpot: { x: -74, y: 16 },
   fishermanCatchSeconds: 3.0,
   shoreCrateCapacity: 8,
   shoreCratePickupInterval: 0.09,
 
-  // Straight North-South pier & Timber Supply Boat aligned on x=+34 with Grill Pickup Y-junction
-  emptyBerth: { x: 34, y: -395 },
-  dockPad: { x: 34, y: -218, halfW: 40, halfH: 22 }, // North dry-sand pier mouth (first timber bundle included)
+  // Straight North-South pier & Timber Supply Boat aligned on x=+108 with Grill Pickup Y-junction
+  emptyBerth: { x: 108, y: -395 },
+  dockPad: { x: 108, y: -218, halfW: 40, halfH: 22 }, // North dry-sand pier mouth (first timber bundle included)
   pierStartY: -236,
   pierHeadStartY: -348,
   pierMinY: -396,
-  pierMouthMinX: 4,
-  pierMouthMaxX: 64,
+  pierMouthMinX: 78,
+  pierMouthMaxX: 138,
   pierBridgeHalfWidth: 20,
-  timberPickupZone: { x: 34, y: -366, r: 34 },
+  timberPickupZone: { x: 108, y: -366, r: 34 },
   boatArriveDuration: 1.6,
   grillExpandCelebrationSeconds: 5.0,
 
@@ -381,6 +383,9 @@ function clamp(v, min, max) {
 
 function hypot2(ax, ay, bx, by) {
   return Math.hypot(ax - bx, ay - by);
+}
+function inZoneRect(px, py, rect) {
+  return Math.abs(px - rect.x) <= rect.halfW && Math.abs(py - rect.y) <= rect.halfH;
 }
 function inPad(px, py, pad) {
   const margin = CONFIG.padTouchMargin || 0;
@@ -474,6 +479,7 @@ function createWorldState(options = {}) {
     // Playable elapsed time (starts at 0 when player first reaches playable island)
     time: 0,
     firstInputAt: null,
+    playerSpeed: Number(options.playerSpeed) > 0 ? Number(options.playerSpeed) : CONFIG.playerSpeed,
 
     player: {
       x: CONFIG.spawn.x,
@@ -694,6 +700,7 @@ function buildPlaytestReceipt(state) {
     loadToPlayableMs: state.loadToPlayableMs,
     playableDurationSec: Number(state.time.toFixed(2)),
     firstInputSec: state.firstInputAt,
+    playerSpeed: state.playerSpeed,
     inputModes: [...state.telemetry.inputModes],
     lastCompletedStep,
     observationGates: {
@@ -757,8 +764,8 @@ function stepWorld(state, input = {}, rawDt = 1 / 60) {
     const norm = mag > 1 ? 1 / mag : 1;
     mx *= norm;
     my *= norm;
-    p.vx = mx * CONFIG.playerSpeed;
-    p.vy = my * CONFIG.playerSpeed;
+    p.vx = mx * state.playerSpeed;
+    p.vy = my * state.playerSpeed;
     p.facing = Math.atan2(my, mx);
     p.walkPhase += dt * 10 * Math.min(1, mag);
     if (state.firstInputAt === null) {
@@ -1078,8 +1085,7 @@ function stepWorld(state, input = {}, rawDt = 1 / 60) {
 
   // 5. East Fish Stall: shared unload zone (cooked skewers unload FIRST, raw fish second)
   p.unloadTimer = Math.max(0, p.unloadTimer - dt);
-  const insideStall =
-    hypot2(p.x, p.y, CONFIG.stallUnloadZone.x, CONFIG.stallUnloadZone.y) <= CONFIG.stallUnloadZone.r;
+  const insideStall = inZoneRect(p.x, p.y, CONFIG.stallUnloadZone);
   if (insideStall && p.unloadTimer <= 0 && (p.cookedCount > 0 || p.rawCount > 0)) {
     if (p.cookedCount > 0) {
       p.cookedCount -= 1;
@@ -1753,8 +1759,8 @@ function drawIslandAndShoal(ctx, state) {
   ctx.fillStyle = PALETTE.foam;
   ctx.beginPath();
   ctx.moveTo(-78, -225);
-  ctx.bezierCurveTo(-10, -278, 175, -252, 238, -110);
-  ctx.bezierCurveTo(278, -8, 272, 152, 194, 212);
+  ctx.bezierCurveTo(10, -282, 185, -268, 246, -108);
+  ctx.bezierCurveTo(282, -8, 274, 154, 194, 212);
   ctx.bezierCurveTo(96, 260, -34, 242, -68, 172);
   ctx.bezierCurveTo(foamX, 112, foamX + 8, 72, foamX + 4, 34);
   ctx.bezierCurveTo(foamX, -12, foamX - 2, -64, -78, -128);
@@ -1766,8 +1772,8 @@ function drawIslandAndShoal(ctx, state) {
   ctx.fillStyle = PALETTE.wetSand;
   ctx.beginPath();
   ctx.moveTo(-68, -214);
-  ctx.bezierCurveTo(-8, -264, 166, -238, 226, -104);
-  ctx.bezierCurveTo(264, -8, 258, 144, 184, 200);
+  ctx.bezierCurveTo(10, -268, 176, -254, 234, -102);
+  ctx.bezierCurveTo(268, -8, 260, 146, 184, 200);
   ctx.bezierCurveTo(92, 246, -28, 228, -58, 164);
   ctx.bezierCurveTo(-76, 108, -68, 72, -72, 34);
   ctx.bezierCurveTo(-76, -12, -78, -62, -68, -124);
@@ -1779,8 +1785,8 @@ function drawIslandAndShoal(ctx, state) {
   ctx.fillStyle = PALETTE.drySand;
   ctx.beginPath();
   ctx.moveTo(-58, -204);
-  ctx.bezierCurveTo(-4, -248, 156, -224, 214, -98);
-  ctx.bezierCurveTo(250, -8, 244, 134, 172, 188);
+  ctx.bezierCurveTo(10, -254, 166, -240, 222, -96);
+  ctx.bezierCurveTo(254, -8, 246, 136, 172, 188);
   ctx.bezierCurveTo(86, 232, -20, 214, -48, 154);
   ctx.bezierCurveTo(-64, 104, -58, 70, -62, 34);
   ctx.bezierCurveTo(-66, -12, -68, -60, -58, -120);
@@ -1788,7 +1794,7 @@ function drawIslandAndShoal(ctx, state) {
   ctx.closePath();
   ctx.fill();
 
-  // Continuous, organically joined sandy footpath connecting shoal entry, stall, grill, and basket pad
+  // Continuous, organically joined sandy footpath connecting shoal entry, stall, horizontal grill, and northeast alcove
   ctx.save();
   ctx.strokeStyle = PALETTE.pathSand;
   ctx.lineCap = "round";
@@ -1801,45 +1807,41 @@ function drawIslandAndShoal(ctx, state) {
   ctx.lineTo(CONFIG.stallUnloadZone.x, CONFIG.stallUnloadZone.y);
   ctx.stroke();
 
-  // En-route Shore Crate -> Grill Feed -> east of Hearth -> Grill Pickup Y-junction
+  // En-route Shore Crate -> Grill Feed -> south of Hearth -> East Grill Pickup Y-junction
   ctx.lineWidth = 22;
   ctx.beginPath();
-  ctx.moveTo(-58, 44);
-  ctx.quadraticCurveTo(-40, 14, CONFIG.shoreCratePickupZone.x, CONFIG.shoreCratePickupZone.y);
+  ctx.moveTo(-56, 44);
+  ctx.lineTo(CONFIG.shoreCratePickupZone.x, CONFIG.shoreCratePickupZone.y);
   ctx.lineTo(CONFIG.grillFeedZone.x, CONFIG.grillFeedZone.y);
-  ctx.quadraticCurveTo(-2, -104, CONFIG.grillPickupZone.x, CONFIG.grillPickupZone.y);
+  ctx.quadraticCurveTo(36, -78, CONFIG.grillPickupZone.x, CONFIG.grillPickupZone.y);
   ctx.stroke();
 
-  // Clear Decision Y-Junction leaving Grill Pickup Zone:
-  // 1) Straight North onto Pier Apron (+34, -236)
+  // Clear Decision Y-Junction leaving Grill Pickup Zone (x=+108):
+  // 1) Straight North onto Pier Apron (+108, -236)
   ctx.lineWidth = 24;
   ctx.beginPath();
   ctx.moveTo(CONFIG.grillPickupZone.x, CONFIG.grillPickupZone.y);
   ctx.lineTo(CONFIG.emptyBerth.x, CONFIG.pierStartY);
   ctx.stroke();
 
-  // 2) Southeast Branch straight toward Fish Stall Unload Zone (+140, +46)
+  // 2) South-Southeast Branch toward Fish Stall Unload Footboard (+144, +38)
   ctx.lineWidth = 22;
   ctx.beginPath();
   ctx.moveTo(CONFIG.grillPickupZone.x, CONFIG.grillPickupZone.y);
-  ctx.lineTo(CONFIG.stallUnloadZone.x - 4, CONFIG.stallUnloadZone.y - 6);
+  ctx.lineTo(144, 38);
   ctx.stroke();
 
-  // Short spur from Stall Unload Zone up through Basket Upgrade Pad into Fisherman Hire alcove
+  // Short alcove spur from Stall north-east to Basket / Fisherman upgrade pads
   ctx.lineWidth = 18;
   ctx.beginPath();
-  ctx.moveTo(CONFIG.stallUnloadZone.x, CONFIG.stallUnloadZone.y - 12);
-  ctx.lineTo(CONFIG.basketPad.x, CONFIG.basketPad.y + 8);
-  ctx.lineTo(CONFIG.fishermanPad.x, CONFIG.fishermanPad.y);
+  ctx.moveTo(152, 24);
+  ctx.lineTo(CONFIG.basketPad.x, CONFIG.basketPad.y);
   ctx.stroke();
 
   // Subtle embedded sand chevrons on the SE stall branch so players at Grill Pickup see where it leads
-  const seAngle = Math.atan2(
-    CONFIG.stallUnloadZone.y - CONFIG.grillPickupZone.y,
-    CONFIG.stallUnloadZone.x - CONFIG.grillPickupZone.x
-  );
-  drawArrowChevron(ctx, 64, -90, seAngle);
-  drawArrowChevron(ctx, 86, -50, seAngle);
+  const seAngle = Math.atan2(38 - CONFIG.grillPickupZone.y, 144 - CONFIG.grillPickupZone.x);
+  drawArrowChevron(ctx, 121, -64, seAngle);
+  drawArrowChevron(ctx, 132, -22, seAngle);
   ctx.restore();
 }
 
@@ -2272,24 +2274,23 @@ function drawGrillStation(ctx, state) {
   const lit = state.upgrades.grillLit;
   const g = state.grill;
 
-  // --- SOUTH WALKABLE ZONES (y = -116, staggered clearly south of hardware so 2-tier basket never blocks platters) ---
+  // --- WALKABLE GRILL MATS (sleek visual pads, trigger radii remain generous in sim) ---
   if (lit) {
-    // South-West Feed Zone: crisp monochrome etched stencil ONLY (never full-color fish)
+    // South-West Feed Mat: crisp compact slate pad + monochrome etched fish outline (no giant clutter ring)
     const fz = CONFIG.grillFeedZone;
+    const feedR = fz.visualR || fz.r;
     const rackFree = CONFIG.grillMaxRawQueue - g.rawQueue;
     const batchTake = Math.min(CONFIG.grillBatchSize, state.player.rawCount, rackFree);
     const feedActive = g.inFeedZone && batchTake > 0;
-    ctx.fillStyle = feedActive ? "rgba(245, 190, 65, 0.28)" : "rgba(43, 61, 75, 0.16)";
-    ctx.strokeStyle = feedActive ? PALETTE.coinGold : "rgba(43, 61, 75, 0.56)";
-    ctx.lineWidth = 2.2;
+    ctx.fillStyle = feedActive ? "rgba(245, 190, 65, 0.28)" : "rgba(43, 61, 75, 0.14)";
+    ctx.strokeStyle = feedActive ? PALETTE.coinGold : "rgba(43, 61, 75, 0.48)";
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(fz.x, fz.y, fz.r, 0, Math.PI * 2);
+    ctx.arc(fz.x, fz.y, feedR, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Single bold monochrome slate-charcoal etched fish outline + upward arrow pointing to Hearth
-    drawFishStencil(ctx, fz.x - 2, fz.y + 3, 0, 0.88);
-    drawArrowChevron(ctx, fz.x + 12, fz.y - 13, -Math.PI * 0.42);
+    drawFishStencil(ctx, fz.x, fz.y, 0, 0.72);
 
     // Inter-batch cadence ring while player remains inside feed zone and can actually feed
     if (feedActive) {
@@ -2301,24 +2302,24 @@ function drawGrillStation(ctx, state) {
             : CONFIG.grillRepeatFeedInterval;
       const ratio = clamp(1 - g.feedTimer / denom, 0, 1);
       ctx.strokeStyle = PALETTE.ember;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.arc(fz.x, fz.y, fz.r - 3, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ratio);
+      ctx.arc(fz.x, fz.y, feedR - 2.5, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ratio);
       ctx.stroke();
     }
 
-    // East Skewer Pickup Zone (Decision Y-junction facing north pier & SE stall)
+    // East Skewer Pickup Mat (Decision Y-junction facing north pier & SE stall)
     const pz = CONFIG.grillPickupZone;
+    const pickR = pz.visualR || pz.r;
     const hasSkewers = g.cookedReady > 0;
-    ctx.fillStyle = hasSkewers ? "rgba(214, 115, 30, 0.24)" : "rgba(43, 61, 75, 0.14)";
-    ctx.strokeStyle = hasSkewers ? PALETTE.cookedBody : "rgba(43, 61, 75, 0.52)";
-    ctx.lineWidth = 2.2;
+    ctx.fillStyle = hasSkewers ? "rgba(214, 115, 30, 0.24)" : "rgba(43, 61, 75, 0.12)";
+    ctx.strokeStyle = hasSkewers ? PALETTE.cookedBody : "rgba(43, 61, 75, 0.45)";
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(pz.x, pz.y, pz.r, 0, Math.PI * 2);
+    ctx.arc(pz.x, pz.y, pickR, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    drawSkewerOutline(ctx, pz.x + 2, pz.y + 4, 0.76);
-    drawArrowChevron(ctx, pz.x - 14, pz.y - 4, 0.25);
+    drawSkewerOutline(ctx, pz.x, pz.y, 0.68);
   }
 
   // --- NORTH HARDWARE ROW (y = -176..-184) ---
@@ -2597,15 +2598,9 @@ function drawFishStall(ctx, state) {
   const cx = CONFIG.stallCounter.x;
   const cy = CONFIG.stallCounter.y;
 
-  // Shared Unload Zone mat on the west side of the stall
-  ctx.fillStyle = "rgba(139, 103, 70, 0.16)";
-  ctx.strokeStyle = "rgba(93, 66, 42, 0.5)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(uz.x, uz.y, uz.r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  drawArrowChevron(ctx, uz.x + 14, uz.y, 0);
+  // Sleek wooden counter-front footboard strictly west of the counter (zero overlap with counter or cash mat)
+  roundRect(ctx, cx - 48, cy - 40, 22, 80, 5, "rgba(139, 103, 70, 0.22)", "rgba(93, 66, 42, 0.48)", 1.6);
+  drawArrowChevron(ctx, cx - 37, cy, 0);
 
   // 2.5D Stall drop shadow & wooden counter base (West half holds trays, East half carries harbor awning)
   ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
@@ -2652,13 +2647,13 @@ function drawFishStall(ctx, state) {
   // Harbor blue-and-white striped awning over the East back half (x >= cx + 6), keeping trays & cash spot clear
   drawStallAwning(ctx, cx + 6, cy - 44, 24, 86);
 
-  // Buyers waiting east of the counter holding pictorial plaques ("买家举同形鱼牌")
+  // Buyers waiting east of the counter with vertical separation so plaques never overlap
   const bob1 = Math.sin(state.time * 3.1) * 2 + state.stall.buyerPulse * -3;
-  drawBuyerWithPlaque(ctx, cx + 48, cy + 18 + bob1, "raw");
+  drawBuyerWithPlaque(ctx, cx + 48, cy + 32 + bob1, "raw");
 
   if (state.upgrades.grillLit) {
     const bob2 = Math.sin(state.time * 3.4 + 1.2) * 2 + state.stall.buyerPulse * -3;
-    drawBuyerWithPlaque(ctx, cx + 48, cy - 24 + bob2, "cooked");
+    drawBuyerWithPlaque(ctx, cx + 48, cy - 32 + bob2, "cooked");
   }
 }
 
@@ -2687,20 +2682,22 @@ function drawFishermanStation(ctx, state) {
 
   const crate = state.shoreCrate;
   const f = state.fisherman;
-  const pz = CONFIG.shoreCratePickupZone;
   const isFull = crate.rawCount >= CONFIG.shoreCrateCapacity;
 
-  // 1. Walkable Shore Crate pickup zone (highlights sea-blue when fish are ready)
-  ctx.fillStyle = crate.rawCount > 0 ? "rgba(53, 155, 176, 0.24)" : "rgba(43, 61, 75, 0.14)";
-  ctx.strokeStyle = isFull ? PALETTE.coinGold : crate.rawCount > 0 ? PALETTE.shoalWater : "rgba(43, 61, 75, 0.50)";
-  ctx.lineWidth = isFull ? 2.6 : 2.0;
-  ctx.beginPath();
-  ctx.arc(pz.x, pz.y, pz.r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  drawFishStencil(ctx, pz.x - 3, pz.y + 4, 0, 0.78);
-  drawArrowChevron(ctx, pz.x + 12, pz.y - 12, -Math.PI * 0.58);
+  // 1. Subtle proximity glow around the Shore Crate only when fish are ready (no duplicate ground circle clutter)
+  if (crate.rawCount > 0) {
+    roundRect(
+      ctx,
+      sc.x - 21,
+      sc.y - 26,
+      42,
+      52,
+      8,
+      isFull ? "rgba(245, 190, 65, 0.22)" : "rgba(53, 155, 176, 0.18)",
+      isFull ? "rgba(245, 190, 65, 0.55)" : "rgba(53, 155, 176, 0.45)",
+      1.4
+    );
+  }
 
   // 2. 2.5D wooden slatted Shore Crate (2 cols x 4 rows, max 8 fish)
   ctx.fillStyle = "rgba(0, 0, 0, 0.15)";
@@ -3024,51 +3021,43 @@ function drawPlayer(ctx, state) {
   ctx.arc(p.x, p.y - 3 + bob, 5, 0, Math.PI * 2);
   ctx.fill();
 
-  // Woven Back-Basket (1-tier capacity 4 -> unfolds into 2-tier capacity 8!)
+  // Compact snug back-creel (slim profile when empty; cargo height comes from the fish/skewers themselves)
   const upgraded = state.upgrades.basketUpgraded;
   const popScale = 1 + p.expandAnim * 0.25;
   const bx = p.x;
-  const by = p.y - 18 + bob;
-  const full = p.rawCount + p.cookedCount >= p.capacity;
+  const by = p.y - 14 + bob;
+  const carried = p.rawCount + p.cookedCount;
+  const full = carried >= p.capacity;
 
   ctx.save();
   ctx.translate(bx, by);
   ctx.scale(popScale, popScale);
 
-  // Lower tier (slots 1..4)
+  const creelW = upgraded ? 26 : 22;
+  const creelH = upgraded ? 13 : 12;
   roundRect(
     ctx,
-    -14,
-    -14,
-    28,
-    18,
+    -creelW * 0.5,
+    -creelH + 2,
+    creelW,
+    creelH,
     4,
-    "#C9934B",
+    upgraded ? "#D8A45D" : "#C9934B",
     full ? PALETTE.coinGold : "#6B471E",
     full ? 2.2 : 1.5
   );
-  // Upper tier (slots 5..8, visible once expanded)
   if (upgraded) {
-    roundRect(
-      ctx,
-      -15,
-      -32,
-      30,
-      18,
-      4,
-      "#D8A45D",
-      full ? PALETTE.coinGold : "#6B471E",
-      full ? 2.2 : 1.5
-    );
+    ctx.fillStyle = "#B27A35";
+    ctx.fillRect(-creelW * 0.5 + 1.5, -creelH + 3.5, creelW - 3, 2.5);
   }
 
-  // Stacked cargo inside basket: raw fish at bottom, cooked skewers ALWAYS on top ("混装时熟串在背篓置顶")
+  // Stacked cargo rising upward from the creel rim: raw fish at bottom, cooked skewers ALWAYS on top ("混装时熟串在背篓置顶")
   const items = [];
   for (let i = 0; i < p.rawCount; i += 1) items.push("raw");
   for (let i = 0; i < p.cookedCount; i += 1) items.push("cooked");
 
   items.forEach((kind, idx) => {
-    const sy = -1 - idx * 4.2;
+    const sy = -4 - idx * 4.4;
     const wobble = Math.sin(p.walkPhase + idx * 0.5) * (0.6 + idx * 0.18);
     if (kind === "cooked") {
       drawCookedSkewerIcon(ctx, wobble, sy, 0, 0.68);
@@ -3077,10 +3066,9 @@ function drawPlayer(ctx, state) {
     }
   });
 
-  const carried = p.rawCount + p.cookedCount;
   if (carried > 0 && (full || p.cargoBadgeTimer > 0)) {
     const badgeAlpha = full ? 1 : clamp(p.cargoBadgeTimer / 0.35, 0, 1);
-    const badgeY = upgraded ? -44 : -26;
+    const badgeY = Math.min(-20, -11 - carried * 4.4);
     ctx.save();
     ctx.globalAlpha = badgeAlpha;
     roundRect(
@@ -3515,6 +3503,7 @@ function bootBrowserGame() {
   const resetBtn = document.getElementById("reset-btn");
   const drawer = document.getElementById("observer-drawer");
   const drawerCloseBtn = document.getElementById("observer-close");
+  const speedToggleBtn = document.getElementById("speed-toggle");
   const copyReceiptBtn = document.getElementById("copy-receipt");
   const resetColdBtn = document.getElementById("reset-cold-start");
   const copyStatus = document.getElementById("copy-status");
@@ -3537,10 +3526,16 @@ function bootBrowserGame() {
     }
   }
 
+  const speedParam = Number(new URLSearchParams(window.location.search).get("speed"));
+  let activePlayerSpeed = CONFIG.playerSpeedOptions.includes(speedParam)
+    ? speedParam
+    : CONFIG.playerSpeed;
+
   const savedProgress = readStorageJson(STORAGE_KEY, null);
   let state = createWorldState({
     buildId: BUILD_ID,
     savedProgress,
+    playerSpeed: activePlayerSpeed,
     loadToPlayableMs: performance.now() - bootStartMs,
     viewportMode: window.innerWidth < window.innerHeight * 0.92 ? "portrait" : "landscape",
   });
@@ -3765,6 +3760,7 @@ function bootBrowserGame() {
     state = createWorldState({
       buildId: BUILD_ID,
       savedProgress: null,
+      playerSpeed: activePlayerSpeed,
       loadToPlayableMs: Math.round(performance.now() - bootStartMs),
       viewportMode: viewW < viewH * 0.92 ? "portrait" : "landscape",
     });
@@ -3790,6 +3786,27 @@ function bootBrowserGame() {
     });
   }
 
+  function setPlayerSpeed(nextSpeed) {
+    if (!CONFIG.playerSpeedOptions.includes(nextSpeed)) return;
+    activePlayerSpeed = nextSpeed;
+    state.playerSpeed = activePlayerSpeed;
+    if (speedToggleBtn) {
+      speedToggleBtn.textContent = `移速：${activePlayerSpeed} u/s`;
+    }
+    if (observerOpen) {
+      renderObserverDrawer();
+    }
+  }
+
+  if (speedToggleBtn) {
+    speedToggleBtn.textContent = `移速：${activePlayerSpeed} u/s`;
+    speedToggleBtn.addEventListener("click", () => {
+      const idx = CONFIG.playerSpeedOptions.indexOf(activePlayerSpeed);
+      const next = CONFIG.playerSpeedOptions[(idx + 1) % CONFIG.playerSpeedOptions.length];
+      setPlayerSpeed(next);
+    });
+  }
+
   resetColdBtn.addEventListener("click", () => {
     resetColdStart(true);
   });
@@ -3797,8 +3814,11 @@ function bootBrowserGame() {
   function renderObserverDrawer() {
     if (!observerOpen) return;
     const receipt = buildPlaytestReceipt(state);
+    if (speedToggleBtn) {
+      speedToggleBtn.textContent = `移速：${receipt.playerSpeed} u/s`;
+    }
     document.getElementById("obs-meta").textContent =
-      `构建 ${receipt.buildId} · 视口 ${receipt.viewportMode} · 加载至可操控 ${receipt.loadToPlayableMs}ms · 局内 ${receipt.playableDurationSec}s · 输入 [${receipt.inputModes.join(", ") || "无"}] · 软引导 [${receipt.softHintsShown.join(", ") || "无"}]`;
+      `构建 ${receipt.buildId} · 移速 ${receipt.playerSpeed}u/s · 视口 ${receipt.viewportMode} · 加载至可操控 ${receipt.loadToPlayableMs}ms · 局内 ${receipt.playableDurationSec}s · 输入 [${receipt.inputModes.join(", ") || "无"}] · 软引导 [${receipt.softHintsShown.join(", ") || "无"}]`;
 
     const gateA = receipt.observationGates.returnedAfterFirstCash
       ? `已折返 (${receipt.milestonesSec.voluntary_return}s)`
@@ -3939,6 +3959,7 @@ function bootBrowserGame() {
     getState: () => state,
     getReceipt: () => buildPlaytestReceipt(state),
     openObserver: () => toggleObserverDrawer(true),
+    setSpeed: setPlayerSpeed,
   };
 
   requestAnimationFrame(tick);
