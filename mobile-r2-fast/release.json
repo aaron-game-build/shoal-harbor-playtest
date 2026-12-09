@@ -1,0 +1,7 @@
+{
+  "parent": "ad60284195813310caf64e713afce335d3d9d3c3",
+  "baseGameSha256": "3d68212a294e21f31005dc0106e86a71a68b3b3eccc7aac32b3040246a8232c0",
+  "gameSha256": "652b958bab64c19288a9bceea411346ad7d0dfeca3c312782f0190ef3603620c",
+  "profile": "incremental-proximity",
+  "assetSource": "../mobile-r2-split/assets"
+}
