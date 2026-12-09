@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>浅滩渔港 · 正式顾客首件 R2 候选</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #236784;
+      font-family: ui-rounded, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #gl-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    #hud-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+    #mute-btn {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      width: 36px;
+      height: 36px;
+      border-radius: 18px;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      background: rgba(30, 42, 50, 0.72);
+      color: #fff;
+      font-size: 16px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 6;
+    }
+    #reset-btn {
+      position: fixed;
+      top: 14px;
+      left: 58px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 18px;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      background: rgba(30, 42, 50, 0.72);
+      color: #fff;
+      font: 700 13px/1 ui-rounded, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      z-index: 6;
+    }
+    #reset-btn.armed {
+      background: rgba(169, 71, 44, 0.9);
+      border-color: #F6BE4F;
+    }
+    #review-tools {
+      position: fixed;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: calc(100vw - 12px);
+      gap: 2px;
+      padding: 4px;
+      background: #163d4bf5;
+      border-radius: 13px;
+      z-index: 8;
+      box-shadow: 0 2px 9px #092e3d44;
+    }
+    #review-tools button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      border-radius: 9px;
+      color: white;
+      white-space: nowrap;
+      font: 600 11px system-ui;
+      padding: 7px 7px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    #review-tools button[aria-pressed="true"] {
+      background: #ffda85;
+      color: #283e43;
+    }
+    #review-tools button:focus-visible { outline: 2px solid white; }
+    #observer-drawer[hidden] { display: none; }
+    #observer-drawer {
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 31, 41, 0.82);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 20;
+      color: #F3F7F9;
+    }
+    .obs-card {
+      width: min(540px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #1E2E3A;
+      border: 1.5px solid rgba(144, 180, 206, 0.38);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+    }
+    .obs-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+    .obs-header h2 { margin: 0; font-size: 17px; font-weight: 700; }
+    .obs-sub { font-size: 12px; color: #B4CBD9; margin: 0 0 8px; line-height: 1.45; }
+    .obs-gates { font-size: 13px; font-weight: 600; background: rgba(53, 155, 176, 0.18); border: 1px solid rgba(110, 208, 223, 0.35); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 12px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+    th { color: #9BB7C9; font-weight: 600; font-size: 12px; }
+    .hint-btn { padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.25); background: transparent; color: #D5E4EC; font-size: 12px; cursor: pointer; }
+    .hint-btn.hinted { background: #D6731E; border-color: #F6BE4F; color: #fff; font-weight: 600; }
+    #receipt-json { width: 100%; height: 112px; background: #132029; color: #B6ECC7; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px; padding: 8px; font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; margin-bottom: 10px; user-select: text; -webkit-user-select: text; }
+    .obs-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .obs-actions button, #observer-close { padding: 8px 13px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.22); background: #2C4353; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+    #copy-receipt { background: #2B9B58; border-color: #6BD091; }
+    #reset-cold-start { background: #A9472C; border-color: #EE8A6E; }
+    #copy-status { font-size: 12px; color: #F6BE4F; margin-left: auto; }
+  </style>
+</head>
+<body>
+  <canvas id="gl-canvas"></canvas>
+  <canvas id="hud-canvas"></canvas>
+  <button id="mute-btn" type="button" aria-label="Mute toggle" aria-pressed="false">🔊</button>
+  <button id="reset-btn" type="button" aria-label="Reset progress">↺ 重来</button>
+  <div id="review-tools" role="group" aria-label="试玩场景与调试切换">
+    <button id="btn-preset-cold" type="button" aria-pressed="true">冷启动</button>
+    <button id="btn-preset-market" type="button" aria-pressed="false">满筐试卖</button>
+    <button id="btn-preset-dock-before" type="button" aria-pressed="false">修桥前</button>
+    <button id="btn-preset-dock-zero-full" type="button" aria-pressed="false">0元满筐取木</button>
+    <button id="btn-yaw-toggle" type="button" aria-pressed="true">偏航 20°</button>
+    <button id="btn-collision-dbg" type="button" aria-pressed="false">碰撞线</button>
+  </div>
+
+  <div id="observer-drawer" hidden>
+    <div class="obs-card">
+      <div class="obs-header">
+        <h2>冷启动试玩回执（默认隐藏）</h2>
+        <button id="observer-close" type="button">继续试玩</button>
+      </div>
+      <p id="obs-meta" class="obs-sub"></p>
+      <div id="obs-gates" class="obs-gates"></div>
+      <table>
+        <thead>
+          <tr><th>节点</th><th>可操控起秒数</th><th>试玩提示标记</th></tr>
+        </thead>
+        <tbody id="obs-milestones"></tbody>
+      </table>
+      <textarea id="receipt-json" readonly></textarea>
+      <div class="obs-actions">
+        <button id="speed-toggle" type="button">移速：180 u/s</button>
+        <button id="copy-receipt" type="button">复制本局 JSON 回执</button>
+        <button id="reset-cold-start" type="button">归档并重置下一位冷启动</button>
+        <span id="copy-status"></span>
+      </div>
+    </div>
+  </div>
+  <script src="./game.js"></script>
+</body>
+</html>

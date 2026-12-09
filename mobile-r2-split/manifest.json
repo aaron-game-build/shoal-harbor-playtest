@@ -1,0 +1,50 @@
+{
+  "parentRelease": "c213227fd79bb91649126f9fcc78d832a9071a2a",
+  "originalHtmlSha256": "56c1ea104c7de426334fa19cbab004fd25656ceadaac5985a8ceda16cf30b8b5",
+  "assets": {
+    "captain-r4.glb": {
+      "bytes": 4563288,
+      "sha256": "f87ae8ee0216059bc0e7a93f95eb047b7a588763ddd98b2ff10160237918a814"
+    },
+    "creel-lite.glb": {
+      "bytes": 2549488,
+      "sha256": "f9914c8f4b7325e235dda1c0be153cf5e50b41c61b338988d618a4f80aba5f26"
+    },
+    "fish-swim.glb": {
+      "bytes": 1019284,
+      "sha256": "c7e14263a96395c31ed2c03ed1f005def3aa40825cba5942a5bc599d6bde5491"
+    },
+    "timber-grip.glb": {
+      "bytes": 999912,
+      "sha256": "f1f58566a94694da30cd326286a13fb6932c69541d050a8299a46c8627b46d89"
+    },
+    "oven.glb": {
+      "bytes": 11598352,
+      "sha256": "7ec29688b628efea17c68a646a6c9ca6dde858a9ccdbc61dc45b925d6142b810"
+    },
+    "rack.glb": {
+      "bytes": 9821948,
+      "sha256": "874b88d9f9379553f0e158607c596e306d1022d924cd71fb00eba2d1a7de12c1"
+    },
+    "platter.glb": {
+      "bytes": 6892908,
+      "sha256": "a8a24f192d77d63f8d9893fd2604a3db991a6d120836c92553d8ed395b68cd14"
+    },
+    "roast.glb": {
+      "bytes": 39252,
+      "sha256": "37585941fe3353f20c2c191d22c56a3ea37764d77dd7e606b9210f029c6e5cd5"
+    },
+    "fishMarket.glb": {
+      "bytes": 13680340,
+      "sha256": "6603e8d64630a7366673786d504b31e0c30bfaa3c7c5da124535f395b616f276"
+    },
+    "east-stone-bridge.glb": {
+      "bytes": 456104,
+      "sha256": "e28d7e6806b9a90ccadcbcd8c033292f2282385069ff2f4d9834bba60d488122"
+    },
+    "customer-villager.glb": {
+      "bytes": 573668,
+      "sha256": "25404d60cd9c1e23402b22fea125873a60e883d70254b2e220522657f2bbed67"
+    }
+  }
+}
